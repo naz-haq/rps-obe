@@ -182,9 +182,31 @@
                 <td colspan="2" class="c fill">Ka PRODI</td>
             </tr>
             <tr>
-                <td colspan="2" class="c" style="height:60px; vertical-align:bottom;">&nbsp;</td>
-                <td colspan="2" class="c" style="height:60px; vertical-align:bottom;">&nbsp;</td>
-                <td colspan="2" class="c" style="height:60px; vertical-align:bottom;">&nbsp;</td>
+                @php
+                    $otoList = $otorisasi ?? [null, null, null];
+                    $dataUriKpt = fn(?string $f) => $f && is_file($f) ? 'data:' . mime_content_type($f) . ';base64,' . base64_encode(file_get_contents($f)) : null;
+                @endphp
+                @foreach([0, 1, 2] as $idx)
+                    @php
+                        $ot = $otoList[$idx] ?? null;
+                        $ttdImg = $dataUriKpt($ot['ttd']['file'] ?? null);
+                        $isQr = ($ot['ttd']['jenis'] ?? null) === 'qr';
+                    @endphp
+                    <td colspan="2" class="c" style="min-height:72px; vertical-align:bottom; padding:6px;">
+                        @if(! empty($ot['ttd']))
+                            @if($ttdImg)
+                                <img src="{{ $ttdImg }}" alt="{{ $isQr ? 'QR Verifikasi' : 'Tanda tangan' }}" style="{{ $isQr ? 'width:58px; height:58px; display:block; margin:2px auto;' : 'max-height:40px; max-width:140px;' }}">
+                            @endif
+                            <div class="xs muted">Kode: {{ $ot['ttd']['kode'] }}</div>
+                        @else
+                            <div style="height:40px;">&nbsp;</div>
+                        @endif
+                        @if(! empty($ot['nama']))
+                            <div class="bold small">{{ $ot['nama'] }}</div>
+                            @if(! empty($ot['nidn']))<div class="xs muted">NIDN {{ $ot['nidn'] }}</div>@endif
+                        @endif
+                    </td>
+                @endforeach
             </tr>
 
             <tr>

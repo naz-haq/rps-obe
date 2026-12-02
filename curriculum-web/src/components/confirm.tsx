@@ -114,7 +114,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       {state && (
         <div
-          className="fixed inset-0 z-[110] grid place-items-center bg-black/40 p-4"
+          className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby={state.title ? titleId : undefined}
@@ -123,22 +123,55 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             if (e.target === e.currentTarget) settle(cancelValue);
           }}
         >
-          <div ref={dialogRef} className="animate-fade-up max-h-[min(90vh,40rem)] w-[min(28rem,92vw)] overscroll-contain overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl motion-reduce:animate-none">
-            {state.title && <h2 id={titleId} className="text-sm font-semibold text-ink">{state.title}</h2>}
-            <p id={messageId} className="mt-1 text-sm text-muted">{state.message}</p>
-            {state.kind === "prompt" && (
-              <input
-                ref={inputRef}
-                aria-label={state.title ?? "Isian konfirmasi"}
-                defaultValue={state.defaultValue}
-                placeholder={state.placeholder}
-                className="mt-3 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400 focus-visible:ring-2 focus-visible:ring-brand-200"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") settle(inputRef.current?.value ?? "");
-                }}
-              />
-            )}
-            <div className="mt-4 flex justify-end gap-2">
+          <div
+            ref={dialogRef}
+            className="animate-fade-up max-h-[min(90vh,40rem)] w-[min(30rem,92vw)] overscroll-contain overflow-y-auto rounded-2xl border border-border bg-surface shadow-[var(--sh-modal)] motion-reduce:animate-none"
+          >
+            <div className="flex items-start gap-3.5 p-5">
+              <span
+                aria-hidden="true"
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
+                  state.tone === "danger"
+                    ? "bg-red-50 text-red-700"
+                    : "bg-brand-50 text-brand-700"
+                }`}
+              >
+                {state.tone === "danger" ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.3 4.4 2.7 18a1.9 1.9 0 0 0 1.7 2.8h15.2a1.9 1.9 0 0 0 1.7-2.8L13.7 4.4a1.9 1.9 0 0 0-3.4 0Z" />
+                    <path d="M12 9.2v4M12 16.6h.01" />
+                  </svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11.2v5.2M12 8.2h.01" />
+                  </svg>
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                {state.title && (
+                  <h2 id={titleId} className="text-[15px] font-bold tracking-tight text-ink">
+                    {state.title}
+                  </h2>
+                )}
+                <p id={messageId} className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {state.message}
+                </p>
+                {state.kind === "prompt" && (
+                  <input
+                    ref={inputRef}
+                    aria-label={state.title ?? "Isian konfirmasi"}
+                    defaultValue={state.defaultValue}
+                    placeholder={state.placeholder}
+                    className="mt-3 h-9 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink outline-none focus:border-brand-500"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") settle(inputRef.current?.value ?? "");
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-border bg-surface-2 px-5 py-3">
               <button type="button" className={buttonClass("ghost", "sm")} onClick={() => settle(cancelValue)}>
                 {state.cancelLabel ?? "Batal"}
               </button>

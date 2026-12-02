@@ -15,12 +15,36 @@ export function useToast() {
 
 let counter = 0;
 
-const TONE: Record<ToastType, { ring: string; icon: string; iconBg: string }> = {
-  success: { ring: "border-l-emerald-500", icon: "✓", iconBg: "bg-emerald-100 text-emerald-700" },
-  error: { ring: "border-l-red-500", icon: "!", iconBg: "bg-red-100 text-red-700" },
-  warning: { ring: "border-l-amber-500", icon: "!", iconBg: "bg-amber-100 text-amber-700" },
-  info: { ring: "border-l-brand-500", icon: "i", iconBg: "bg-brand-100 text-brand-700" },
+const TONE: Record<ToastType, { ring: string; iconBg: string }> = {
+  success: { ring: "border-l-emerald-600", iconBg: "bg-emerald-50 text-emerald-700" },
+  error: { ring: "border-l-red-600", iconBg: "bg-red-50 text-red-700" },
+  warning: { ring: "border-l-amber-600", iconBg: "bg-amber-50 text-amber-700" },
+  info: { ring: "border-l-brand-600", iconBg: "bg-brand-50 text-brand-700" },
 };
+
+function ToastIcon({ type }: { type: ToastType }) {
+  if (type === "success") {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m5 12.6 4.6 4.6L19 7.4" />
+      </svg>
+    );
+  }
+  if (type === "error" || type === "warning") {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 8v5M12 16.5h.01" />
+        <circle cx="12" cy="12" r="9" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11.2v5.2M12 8.2h.01" />
+    </svg>
+  );
+}
 
 const DEFAULT_TITLE: Record<ToastType, string> = {
   success: "Berhasil",
@@ -57,22 +81,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className={`animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl border border-border ${tone.ring} border-l-4 bg-surface p-3 shadow-lg`}
+              className={`animate-fade-up pointer-events-auto flex items-start gap-3 rounded-xl border border-border ${tone.ring} border-l-[3px] bg-surface p-3.5 shadow-[var(--sh-raise)]`}
             >
-              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${tone.iconBg}`}>
-                {tone.icon}
+              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${tone.iconBg}`}>
+                <ToastIcon type={t.type} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">{t.title ?? DEFAULT_TITLE[t.type]}</p>
-                <p className="mt-0.5 break-words text-xs text-muted">{t.message}</p>
+                <p className="text-[13px] font-semibold text-ink">{t.title ?? DEFAULT_TITLE[t.type]}</p>
+                <p className="mt-0.5 break-words text-xs leading-relaxed text-muted">{t.message}</p>
               </div>
               <button
                 type="button"
                 onClick={() => remove(t.id)}
                 aria-label="Tutup notifikasi"
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-muted hover:bg-gray-100 hover:text-ink"
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink"
               >
-                ✕
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
               </button>
             </div>
           );

@@ -305,11 +305,25 @@ class RpsObeDocxExporter
             }
             $ttd = $t->addCell(3400, ['valign' => 'center']);
             if (! empty($x['ttd'])) {
+                $isQr = ($x['ttd']['jenis'] ?? null) === 'qr';
                 if ($file = $this->gambar->untukDocx($x['ttd']['file'] ?? null)) {
-                    $ttd->addImage($file, ['height' => 32, 'alignment' => Jc::CENTER]);
+                    $ttd->addImage(
+                        $file,
+                        $isQr
+                            ? ['width' => 52, 'height' => 52, 'alignment' => Jc::CENTER]
+                            : ['height' => 32, 'alignment' => Jc::CENTER]
+                    );
                 }
-                $ttd->addText('Ditandatangani elektronik ' . $x['ttd']['waktu'], ['size' => 6.5, 'color' => self::MUTED], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
-                $ttd->addText('Kode verifikasi: ' . $x['ttd']['kode'], ['size' => 6.5, 'color' => self::MUTED], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                $ttd->addText(
+                    'Ditandatangani elektronik' . ($isQr ? ' (QR) ' : ' ') . $x['ttd']['waktu'],
+                    ['size' => 6.5, 'color' => self::MUTED],
+                    ['alignment' => Jc::CENTER, 'spaceAfter' => 0]
+                );
+                $ttd->addText(
+                    'Kode verifikasi: ' . $x['ttd']['kode'],
+                    ['size' => 6.5, 'color' => self::MUTED],
+                    ['alignment' => Jc::CENTER, 'spaceAfter' => 0]
+                );
             }
             $t->addCell(2000)->addText((string) ($x['tanggal'] ?? ''), ['size' => 8], ['alignment' => Jc::CENTER]);
         }

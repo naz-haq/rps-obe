@@ -52,19 +52,21 @@ export function Modal({
       </button>
       <dialog
         ref={ref}
-        className={`${size === "lg" ? "w-[min(56rem,94vw)]" : "w-[min(32rem,92vw)]"} fixed inset-0 m-auto h-fit max-h-[88vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/40`}
+        className={`${size === "lg" ? "w-[min(56rem,94vw)]" : "w-[min(33rem,92vw)]"} fixed inset-0 m-auto h-fit max-h-[88vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 shadow-[var(--sh-modal)] backdrop:bg-slate-950/45 backdrop:backdrop-blur-[2px]`}
       >
         {open && (
           <div className="animate-fade-up">
-            <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-ink">{title}</h2>
+            <div className="flex items-center justify-between border-b border-border bg-surface-2/80 px-5 py-3.5">
+              <h2 className="text-[15px] font-bold tracking-tight text-ink">{title}</h2>
               <button
                 type="button"
                 onClick={close}
-                className="grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-gray-100 hover:text-ink"
+                className="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-slate-200/70 hover:text-ink"
                 aria-label="Tutup"
               >
-                ✕
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
               </button>
             </div>
             <div className="p-5">{children(close)}</div>
@@ -405,10 +407,10 @@ export function SubmitButton({ children }: { children: ReactNode }) {
 
 // ---- AI-assisted textarea (asistif inline) ----
 const AI_MODES: { mode: AsistifMode; label: string }[] = [
-  { mode: "generate", label: "✨ Buat draf (generate)" },
+  { mode: "generate", label: "Susun draf awal" },
   { mode: "perbaiki", label: "Perbaiki tata bahasa" },
-  { mode: "parafrase", label: "Parafrase" },
-  { mode: "ringkas", label: "Ringkas" },
+  { mode: "parafrase", label: "Parafrase kalimat" },
+  { mode: "ringkas", label: "Ringkas teks" },
   { mode: "panjangkan", label: "Perjelas / uraikan" },
 ];
 
@@ -507,7 +509,10 @@ export function AiTextArea({
             disabled={busy}
             className={buttonClass("ai", "xs")}
           >
-            {busy ? "Memproses…" : "✨ Bantu AI"}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            {busy ? "Memproses…" : "Bantu Redaksi"}
           </button>
           {menuOpen && (
             <div className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">

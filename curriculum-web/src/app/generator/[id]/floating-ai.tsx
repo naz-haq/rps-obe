@@ -14,19 +14,19 @@ export function FloatingAiChat({ sessionId }: { sessionId: number }) {
   return (
     <>
       {open && (
-        <div className="fixed bottom-24 right-6 z-50 flex h-[min(600px,72vh)] w-[min(400px,92vw)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl animate-fade-up">
-          <div className="flex items-center justify-between border-b border-border bg-brand-600 px-4 py-3 text-white">
+        <div className="fixed bottom-18 right-5 z-50 flex h-[min(580px,72vh)] w-[min(400px,92vw)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--sh-modal)] animate-fade-up">
+          <div className="flex items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-3 text-white">
             <div className="flex items-center gap-2">
-              <IconCloud />
-              <span className="text-sm font-semibold">Asisten AI · Co-pilot</span>
+              <IconAssistant />
+              <span className="text-[13px] font-semibold tracking-tight">Konsultan Penyusunan RPS</span>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="grid h-7 w-7 place-items-center rounded-lg text-white/80 hover:bg-white/15 hover:text-white"
+              className="grid h-7 w-7 place-items-center rounded-lg text-slate-300 transition hover:bg-sidebar-elevated hover:text-white"
               aria-label="Tutup"
             >
-              ✕
+              <IconClose />
             </button>
           </div>
           <div className="min-h-0 flex-1">
@@ -39,29 +39,27 @@ export function FloatingAiChat({ sessionId }: { sessionId: number }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Tutup asisten AI" : "Buka asisten AI"}
-        className="fixed bottom-6 right-6 z-50 grid h-14 w-14 place-items-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700 hover:shadow-xl focus-ring"
+        className="btn-press fixed bottom-5 right-5 z-50 inline-flex h-10 items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar px-3.5 text-[12.5px] font-semibold text-white shadow-[var(--sh-raise)] transition hover:bg-sidebar-elevated focus-ring"
       >
-        {open ? <IconClose /> : <IconCloud />}
+        {open ? <IconClose /> : <IconAssistant />}
+        <span className="hidden sm:inline">{open ? "Tutup Konsultan" : "Konsultan RPS"}</span>
       </button>
     </>
   );
 }
 
-function IconCloud() {
+function IconAssistant() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 9.5 4 4 0 0 0 7 17.5" />
-      <path d="M8.5 14.5 12 11l3.5 3.5" opacity="0" />
-      <circle cx="9" cy="14" r="0.6" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="14" r="0.6" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="14" r="0.6" fill="currentColor" stroke="none" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20.5 14.5a2.5 2.5 0 0 1-2.5 2.5H8.2L4 20.5V6a2.5 2.5 0 0 1 2.5-2.5h11.5A2.5 2.5 0 0 1 20.5 6v8.5Z" />
+      <path d="M8.5 9.5h7M8.5 13h4.5" />
     </svg>
   );
 }
 
 function IconClose() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );

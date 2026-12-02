@@ -5,7 +5,36 @@ import { useRouter } from "next/navigation";
 import { Modal, TextAreaField } from "@/components/modal";
 import { buttonClass } from "@/components/ui";
 import { aksiTersedia } from "@/lib/rps-status";
-import { aksiPersetujuan } from "./actions";
+import { useToast } from "@/components/toast";
+import { aksiPersetujuan, syncQrSignAction } from "./actions";
+
+/** Tombol sinkronisasi ulang ke layanan TTD QR Code terpusat bila tertunda/belum diterbitkan. */
+export function QrSignSyncButton({ id }: { id: number }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const r = await syncQrSignAction(id);
+        setBusy(false);
+        if (r.ok) {
+          toast({ type: "success", message: "Tanda tangan QR Code berhasil disinkronkan." });
+          router.refresh();
+        } else {
+          toast({ type: "error", message: r.message ?? "Gagal menyinkronkan QR Code." });
+        }
+      }}
+      className={buttonClass("secondary", "xs")}
+    >
+      {busy ? "Menyinkronkan…" : "Sinkronkan QR"}
+    </button>
+  );
+}
 
 /** Bilah aksi persetujuan pada halaman detail RPS. Tampilan menyesuaikan status. */
 export function ApprovalActions({ id, status }: { id: number; status: string }) {

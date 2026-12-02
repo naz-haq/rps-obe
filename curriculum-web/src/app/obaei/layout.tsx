@@ -18,24 +18,25 @@ export default function ObaeiLayout({ children }: { children: ReactNode }) {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap gap-1 border-b border-border">
+      <nav aria-label="Navigasi OBAEI" className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {TABS.map((t) => {
           const active = isActive(t.href);
           return (
             <Link
               key={t.href}
               href={t.href}
-              className={`-mb-px border-b-2 px-3.5 py-2 text-sm font-medium transition ${
+              aria-current={active ? "page" : undefined}
+              className={`-mb-px border-b-2 px-3.5 py-2.5 text-[13px] transition ${
                 active
-                  ? "border-brand-600 text-brand-700"
-                  : "border-transparent text-gray-500 hover:text-ink"
+                  ? "border-brand-600 font-semibold text-brand-700"
+                  : "border-transparent font-medium text-muted hover:text-ink"
               }`}
             >
               {t.label}
             </Link>
           );
         })}
-      </div>
+      </nav>
       {children}
     </div>
   );

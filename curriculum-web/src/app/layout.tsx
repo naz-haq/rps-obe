@@ -15,8 +15,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Curriculum Service · OBE RPS Generator",
-  description: "Peta kurikulum, generator RPS OBE berbantuan AI, dan pengelolaan capaian pembelajaran.",
+  title: "RPS OBE — Fakultas Farmasi UMI",
+  description: "Sistem penyusunan kurikulum dan Rencana Pembelajaran Semester (RPS) berbasis Outcome-Based Education Fakultas Farmasi UMI.",
 };
 
 export default async function RootLayout({

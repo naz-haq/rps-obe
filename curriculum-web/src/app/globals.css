@@ -1,31 +1,56 @@
 @import "tailwindcss";
 
 /*
-  Design system — Curriculum Service (OBE RPS Generator)
-  Modern, minimal, elegan. Palet netral (slate) + aksen indigo/violet.
+  Design System — Sistem Kurikulum & RPS OBE (Fakultas Farmasi UMI)
+  Selaras dengan SOP Maker v2.0.0: palet institusional UMI (navy gelap & biru serulean),
+  permukaan kertas sejuk yang kontras, tipografi tegas, dan interaksi presisi.
 */
 @theme {
-  --color-bg: #f6f7f9;
+  --color-bg: #f2f5f9;
   --color-surface: #ffffff;
-  --color-border: #e7e9ee;
-  --color-muted: #6b7280;
-  --color-ink: #111827;
+  --color-surface-2: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-muted: #64748b;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
 
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
+  /* Palet biru institusional UMI (SOP Maker v2.0.0: #0072B5 / #005C93 / #E6F4FB) */
+  --color-brand-50: #eaf4fb;
+  --color-brand-100: #d4eaf7;
+  --color-brand-200: #b2d8ef;
+  --color-brand-300: #7cc0e8;
+  --color-brand-400: #3898d2;
+  --color-brand-500: #0072b5;
+  --color-brand-600: #00629e;
+  --color-brand-700: #004e7f;
+  --color-brand-800: #003b61;
+  --color-brand-900: #0b2942;
 
-  --color-ok: #10b981;
-  --color-warn: #f59e0b;
-  --color-danger: #ef4444;
+  /* Aksen & permukaan navigasi kontras */
+  --color-umi-gold: #f2c500;
+  --color-sidebar: #0e1c30;
+  --color-sidebar-elevated: #152844;
+  --color-sidebar-active: #1b3356;
+  --color-sidebar-border: #1e3352;
+  --color-sidebar-ink: #f1f5f9;
+  --color-sidebar-muted: #94a7c1;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-ok: #0e9f6e;
+  --color-warn: #b45309;
+  --color-danger: #d92d20;
 
-  --radius-lg: 0.875rem;
-  --radius-xl: 1rem;
+  --font-sans: var(--font-inter), "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+}
+
+:root {
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --sh-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.025);
+  --sh-raise: 0 10px 24px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --sh-modal: 0 24px 56px -14px rgba(15, 23, 42, 0.28);
 }
 
 html,
@@ -33,26 +58,57 @@ body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #d8eefb;
+  color: #0f172a;
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d6dae1;
+  background: #cbd5e1;
   border-radius: 999px;
-  border: 2px solid var(--color-bg);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c2c7d0;
+  background: #94a3b8;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Scrollbar halus khusus panel navigasi gelap */
+.sidebar-scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 167, 193, 0.26) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 167, 193, 0.26);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 167, 193, 0.42);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -60,17 +116,71 @@ body {
   }
 }
 .animate-fade-up {
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.22s var(--ease-snappy) both;
 }
 
 .focus-ring:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--color-brand-100);
   border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px rgba(0, 114, 181, 0.14);
 }
 
-/* Tailwind v4 tidak lagi memberi cursor: pointer ke tombol secara default.
-   Kembalikan agar semua tombol/kontrol interaktif menampilkan kursor tangan. */
+:where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid #0090d0;
+  outline-offset: 2px;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px rgba(0, 114, 181, 0.14);
+}
+
+/* Umpan balik tekan halus ala SOP Maker v2.0.0 */
+@media (prefers-reduced-motion: no-preference) {
+  .btn-press {
+    transition:
+      background-color 140ms var(--ease-snappy),
+      border-color 140ms var(--ease-snappy),
+      color 140ms var(--ease-snappy),
+      box-shadow 140ms var(--ease-snappy),
+      transform 120ms var(--ease-snappy);
+  }
+  .btn-press:not(:disabled):active {
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+}
+
+/* Tooltip melayang untuk mode sidebar ringkas (icon rail) */
+.sidebar-rail-tooltip {
+  position: fixed;
+  z-index: 60;
+  transform: translateY(-50%);
+  padding-inline-start: 12px;
+  pointer-events: none;
+  max-width: calc(100vw - 84px);
+}
+.sidebar-rail-tooltip > span {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #0e1c30;
+  border: 1px solid #233a5c;
+  color: #f8fafc;
+  box-shadow: var(--sh-raise);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Tailwind v4 tidak lagi memberi cursor: pointer ke tombol secara default. */
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
 label[for],
@@ -82,7 +192,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Tombol bawaan input file ("Choose File") juga perlu kursor tangan. */
 input[type="file"],
 input[type="file"]::file-selector-button {
   cursor: pointer;

@@ -212,6 +212,23 @@ class RpsObeContext
             'evaluasi'         => $this->evaluasi($kelompok, $cpmks->pluck('kode')->all()),
             'referensi'        => $this->referensi($instIds, $rps->kode_mk),
             'lampiran'         => $this->lampiran($komponen, $mk, $kel),
+            'qrsign'           => $this->ringkasanQrSign($rps),
+        ];
+    }
+
+    private function ringkasanQrSign(RpsVersion $rps): array
+    {
+        $enabled = app(\App\Services\QrSign\QrSignClient::class)->isEnabled();
+        $q = is_array($rps->qrsign) ? $rps->qrsign : [];
+
+        return [
+            'enabled'             => $enabled,
+            'status'              => $q['status'] ?? null,
+            'document_verify_url' => $q['document_verify_url'] ?? null,
+            'sha256'              => $q['sha256'] ?? null,
+            'synced_at'           => $q['synced_at'] ?? null,
+            'last_error'          => $q['last_error'] ?? null,
+            'replaced_by_versi'   => $q['replaced_by_versi'] ?? null,
         ];
     }
 
@@ -255,15 +272,36 @@ class RpsObeContext
             ['ketua_prodi', 'Ketua Program Studi', $kaprodi, $kaprodiAkun, $final ? $rps->approved_at : null, $rps->approved_at],
         ];
 
-        return array_map(function ($b) use ($o, $rps, $akunNidn, $denganBerkas) {
+        $qrMeta = is_array($rps->qrsign) ? $rps->qrsign : [];
+        $qrValid = in_array($qrMeta['status'] ?? null, ['valid', 'superseded'], true);
+        $qrSlots = is_array($qrMeta['slots'] ?? null) ? $qrMeta['slots'] : [];
+
+        return array_map(function ($b) use ($o, $rps, $akunNidn, $denganBerkas, $qrValid, $qrSlots) {
             [$key, $jabatan, $turunan, $akunTurunan, $waktu, $tanggal] = $b;
             $manual = array_filter(array_map(fn($v) => trim((string) $v), is_array($o[$key] ?? null) ? $o[$key] : []));
             // Isian manual menentukan penanda tangan hanya lewat NIDN, agar TTD akun lain tak menempel pada nama manual.
             $akun = $manual !== [] ? $akunNidn($manual['nidn'] ?? null) : $akunTurunan;
+            $bolehTtd = $manual === [] || ! empty($manual['nidn']);
 
             $ttd = null;
-            if ($waktu && $akun && $this->gambar->ada($akun->ttd_path)) {
+            $qrSlot = $qrValid && $bolehTtd ? ($qrSlots[$key] ?? null) : null;
+
+            if ($waktu && is_array($qrSlot) && ! empty($qrSlot['code'])) {
+                $signedTime = ! empty($qrSlot['signed_at'])
+                    ? \Illuminate\Support\Carbon::parse($qrSlot['signed_at'])
+                    : $waktu;
                 $ttd = [
+                    'jenis'      => 'qr',
+                    'waktu'      => $signedTime->format('d-m-Y H:i'),
+                    'kode'       => (string) $qrSlot['code'],
+                    'verify_url' => $qrSlot['verify_url'] ?? null,
+                ];
+                if ($denganBerkas) {
+                    $ttd['file'] = $this->gambar->absolut($qrSlot['qr_path'] ?? null);
+                }
+            } elseif ($waktu && $akun && $this->gambar->ada($akun->ttd_path)) {
+                $ttd = [
+                    'jenis' => 'spesimen',
                     'waktu' => $waktu->format('d-m-Y H:i'),
                     'kode'  => strtoupper(substr(hash_hmac('sha256', implode('|', [$rps->ulid, $rps->versi, $akun->id, $key]), (string) config('app.key')), 0, 12)),
                 ];

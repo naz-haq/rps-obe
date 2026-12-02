@@ -112,7 +112,21 @@ export function ImportExcelButton({
   contoh?: string;
 }) {
   return (
-    <Modal trigger={`⬆ ${label}`} title={`Impor ${label}`} triggerVariant="secondary" triggerSize="sm" size="lg">
+    <Modal
+      trigger={
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M13 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6M4 9h16M4 14h8m-2-5v11" />
+            <path d="M17.5 20v-7m-3 3 3-3 3 3" />
+          </svg>
+          <span>{label}</span>
+        </span>
+      }
+      title={`Impor ${label}`}
+      triggerVariant="secondary"
+      triggerSize="sm"
+      size="lg"
+    >
       {(close) => (
         <ImportForm jenis={jenis} kurikulumId={kurikulumId} institusiId={institusiId} fields={fields} contoh={contoh} close={close} />
       )}

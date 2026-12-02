@@ -217,8 +217,12 @@ export function Builder({
       {/* Status grounding (verifikasi ke sumber keilmuan) */}
       <GroundingBanner catatan={catatan} />
 
-      {/* Tab per tahap + tab akhir Matriks & Diagnostik */}
-      <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1">
+      {/* Stepper per tahap (bergaya SOP Maker v2.0.0) + tab Matriks & Diagnostik */}
+      <div
+        role="navigation"
+        aria-label="Tahap penyusunan RPS"
+        className="flex flex-wrap items-center gap-1.5 rounded-[14px] border border-border bg-surface px-3 py-2.5 shadow-[var(--sh-card)]"
+      >
         {STAGES.map((s, idx) => {
           const st = bagian[s.key] ?? "";
           const locked = isLocked(s.key);
@@ -227,44 +231,63 @@ export function Builder({
           const jml = stageCount(draf, s.key);
           const tinjau = stageReviewCount(draf, s.key);
           return (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => setTab(s.key)}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                active ? "bg-brand-50 text-brand-700" : "text-gray-600 hover:bg-gray-50"
-              }`}
-            >
-              <span
-                className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
-                  locked
-                    ? "bg-emerald-100 text-emerald-700"
-                    : generated
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-gray-100 text-gray-500"
+            <Fragment key={s.key}>
+              {idx > 0 && (
+                <span aria-hidden="true" className="hidden h-px min-w-3 flex-1 bg-border xl:block" />
+              )}
+              <button
+                type="button"
+                onClick={() => setTab(s.key)}
+                aria-current={active ? "step" : undefined}
+                className={`btn-press inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
+                  active
+                    ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200/80"
+                    : "text-ink-2 hover:bg-surface-2 hover:text-ink"
                 }`}
               >
-                {locked ? "✓" : idx + 1}
-              </span>
-              {s.label}
-              {jml > 0 && <span className="text-[10px] font-normal text-muted">{jml}</span>}
-              {tinjau > 0 && (
-                <span className="grid h-4 min-w-4 place-items-center rounded-full bg-amber-100 px-1 text-[9px] font-bold text-amber-700" title={`${tinjau} item perlu ditinjau`}>
-                  {tinjau}
+                <span
+                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10.5px] font-bold ${
+                    active
+                      ? "bg-brand-600 text-white"
+                      : locked
+                        ? "bg-emerald-100 text-emerald-700"
+                        : generated
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {locked ? "✓" : idx + 1}
                 </span>
-              )}
-              {st && <Badge tone={STATUS_TONE[st] ?? "neutral"}>{st}</Badge>}
-            </button>
+                <span>{s.label}</span>
+                {jml > 0 && <span className="text-[11px] font-normal tabular-nums text-muted">{jml}</span>}
+                {tinjau > 0 && (
+                  <span
+                    className="grid h-4 min-w-4 place-items-center rounded-full bg-amber-100 px-1 text-[9.5px] font-bold text-amber-800"
+                    title={`${tinjau} item perlu ditinjau`}
+                  >
+                    {tinjau}
+                  </span>
+                )}
+                {st && <Badge tone={STATUS_TONE[st] ?? "neutral"}>{st}</Badge>}
+              </button>
+            </Fragment>
           );
         })}
+        <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-border lg:block" />
         <button
           type="button"
           onClick={() => setTab("matriks")}
-          className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-            tab === "matriks" ? "bg-brand-50 text-brand-700" : "text-gray-600 hover:bg-gray-50"
+          className={`btn-press inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
+            tab === "matriks"
+              ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200/80"
+              : "text-ink-2 hover:bg-surface-2 hover:text-ink"
           }`}
         >
-          📊 Matriks &amp; Diagnostik
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l3.5-4 3 2.5 4.5-6" />
+          </svg>
+          Matriks &amp; Diagnostik
         </button>
       </div>
 
@@ -380,7 +403,11 @@ function StageCard({
         {!prevLocked && !generated ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             <p className="flex items-center gap-1.5 font-semibold">
-              <span aria-hidden>🔒</span> Tahap terkunci
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4.6" y="10.4" width="14.8" height="10" rx="2.4" />
+                <path d="M8.2 10.4V7.9a3.8 3.8 0 0 1 7.6 0v2.5" />
+              </svg>
+              Tahap terkunci
             </p>
             <p className="mt-1 text-xs text-amber-700">
               Selesaikan &amp; kunci tahap{" "}
@@ -560,7 +587,11 @@ function StageBody({
       {!committed && issues.length > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <p className="mb-1 flex items-center gap-1.5 font-semibold">
-            <span aria-hidden>⚠️</span> Belum bisa disimpan — lengkapi dulu:
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10.3 4.4 2.7 18a1.9 1.9 0 0 0 1.7 2.8h15.2a1.9 1.9 0 0 0 1.7-2.8L13.7 4.4a1.9 1.9 0 0 0-3.4 0Z" />
+              <path d="M12 9.2v4M12 16.6h.01" />
+            </svg>
+            Belum bisa disimpan — lengkapi dulu:
           </p>
           <ul className="list-inside list-disc space-y-0.5 text-xs text-amber-700">
             {issues.map((it, i) => (

@@ -11,26 +11,26 @@
  *   Hanya dua teks: `copyright` (bar footer aplikasi) & `text` (footer login).
  */
 export const branding = {
-  appName: "Curricula",
-  appVersion: "0.1",
-  appTagline: "OBE - RPS Generator",
-  institution: "",
+  appName: "RPS OBE",
+  appVersion: "2.0",
+  appTagline: "Fakultas Farmasi UMI",
+  institution: "Fakultas Farmasi Universitas Muslim Indonesia",
 
   // Path logo di dalam folder public/. Kosongkan untuk ikon bawaan.
-  logoUrl: "/logo.png",
+  logoUrl: "/logo-umi.png",
 
-  // Kalimat pemasaran singkat di panel login.
-  loginHeadline: "Penyusunan RPS berbasis OBE, dibantu AI.",
+  // Kalimat ringkas di panel login.
+  loginHeadline: "Penyusunan Kurikulum & RPS Berbasis OBE",
   loginPoints: [
-    "Peta kurikulum & keselarasan CPL–CPMK",
-    "Generator RPS per-tahap dengan validasi",
-    "Persetujuan, OBAEI, dan tata kelola terpadu",
+    "Pemetaan kurikulum & keselarasan CPL–CPMK",
+    "Penyusunan RPS bertahap dengan verifikasi rujukan",
+    "Persetujuan, evaluasi OBAEI, dan tata kelola akademik",
   ] as string[],
 
   footer: {
     // Hak cipta — tampil di bar footer aplikasi (kiri bawah).
-    copyright: "© 2026 QTech. All rights reserved.",
+    copyright: "© 2026 Fakultas Farmasi Universitas Muslim Indonesia",
     // Label sistem — tampil di footer halaman login.
-    text: "Sistem Penyusunan RPS OBE",
+    text: "Sistem Kurikulum & RPS OBE",
   },
 };

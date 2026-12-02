@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { apiGet, BACKEND_PROXY, type Single, type RpsDetail, type RpsTraceability, type RpsApprovalLog } from "@/lib/api";
 import { rpsStatusLabel, rpsStatusTone, deteksiUjian } from "@/lib/rps-status";
 import { PageHeader, Card, CardBody, Stat, Badge, Table, Th, Td, EmptyState, BulletCell } from "@/components/ui";
-import { ApprovalActions } from "./approval";
+import { ApprovalActions, QrSignSyncButton } from "./approval";
 import { KelengkapanButton } from "./kelengkapan";
 import { ReopenButton } from "../../generator/reopen-button";
 
@@ -122,8 +122,13 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
 
             <div className="space-y-4 text-sm">
               <div>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Otorisasi</h3>
-                <ul className="space-y-1">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Otorisasi</h3>
+                  {obe.qrsign?.enabled && (rps.status === "review" || rps.final) && obe.qrsign.status !== "valid" && (
+                    <QrSignSyncButton id={rps.id} />
+                  )}
+                </div>
+                <ul className="space-y-1.5">
                   {obe.otorisasi.map((o) => (
                     <li key={o.jabatan}>
                       <span className="text-muted">{o.jabatan}:</span>{" "}
@@ -133,13 +138,50 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
                         <span className="text-amber-700">Belum diisi</span>
                       )}
                       {o.ttd && (
-                        <span className="ml-1.5 text-xs text-emerald-700" title={`Kode verifikasi ${o.ttd.kode}`}>
-                          ✓ TTD elektronik {o.ttd.waktu}
+                        <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 text-xs text-emerald-700" title={`Kode verifikasi ${o.ttd.kode}`}>
+                          <span>
+                            ✓ {o.ttd.jenis === "qr" ? "QR TTD" : "TTD elektronik"} {o.ttd.waktu}
+                          </span>
+                          {o.ttd.verify_url ? (
+                            <a
+                              href={o.ttd.verify_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:underline"
+                            >
+                              {o.ttd.kode}
+                            </a>
+                          ) : (
+                            <span className="font-mono text-[11px] text-muted">({o.ttd.kode})</span>
+                          )}
                         </span>
                       )}
                     </li>
                   ))}
                 </ul>
+                {obe.qrsign?.status === "pending_sync" && (
+                  <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                    Sinkronisasi layanan QR-Sign tertunda{obe.qrsign.last_error ? `: ${obe.qrsign.last_error}` : "."}
+                  </p>
+                )}
+                {obe.qrsign?.status === "superseded" && obe.qrsign.replaced_by_versi && (
+                  <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                    QR versi ini telah ditandai digantikan oleh Versi {obe.qrsign.replaced_by_versi}.
+                  </p>
+                )}
+                {obe.qrsign?.document_verify_url && (
+                  <p className="mt-2 text-xs text-muted">
+                    Halaman verifikasi dokumen:{" "}
+                    <a
+                      href={obe.qrsign.document_verify_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-brand-700 hover:underline"
+                    >
+                      Buka verifikasi publik →
+                    </a>
+                  </p>
+                )}
               </div>
               <div>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Kontribusi terhadap CPL</h3>

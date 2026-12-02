@@ -52,12 +52,12 @@ export default async function ProfilSayaPage() {
 
         <Card>
           <CardBody>
-            <h2 className="mb-1 text-sm font-semibold text-ink">Tanda Tangan Elektronik</h2>
-            <p className="mb-4 text-xs text-muted">
-              Unggah gambar tanda tangan berlatar putih/transparan. Tanda tangan dibubuhkan otomatis pada RPS bila Anda
-              penanda tangannya (koordinator pengampu MK, penyetuju RPS, atau NIDN yang tercantum di Kelengkapan
-              Dokumen) dan tahapnya selesai: koordinator MK saat RPS diajukan, koordinator bidang keahlian dan ketua
-              prodi saat RPS disetujui.
+            <h2 className="mb-1 text-sm font-semibold text-ink">Tanda Tangan Elektronik &amp; QR Verifikasi</h2>
+            <p className="mb-4 text-xs leading-relaxed text-muted">
+              Apabila layanan <b>TTD QR Code Terpusat Fakultas Farmasi UMI</b> diaktifkan pada server, kolom pengesahan RPS
+              otomatis menerbitkan <b>QR Code berlogo UMI</b> berdasarkan NIDN pejabat saat pengajuan maupun persetujuan—tanpa
+              perlu mengunggah berkas tanda tangan. Gambar spesimen di bawah ini hanya digunakan sebagai <i>cadangan lokal</i>{" "}
+              apabila layanan QR-Sign belum diaktifkan.
             </p>
             <GambarUnggah
               src={user.ttd_versi ? `${BACKEND_PROXY}/auth/profile/ttd?v=${user.ttd_versi}` : null}

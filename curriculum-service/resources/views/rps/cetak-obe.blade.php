@@ -118,9 +118,22 @@
                 <td>{{ $o['nama'] ?? '' }}@if($o['nidn'])<div class="muted">{{ $o['nidn'] }}</div>@endif</td>
                 <td class="ttd c">
                     @if($o['ttd'] ?? null)
-                        @php $img = $dataUri($o['ttd']['file'] ?? null); @endphp
-                        @if($img)<img src="{{ $img }}" alt="Tanda tangan" style="max-height:42px; max-width:160px;">@endif
-                        <div class="xs muted">Ditandatangani elektronik {{ $o['ttd']['waktu'] }}<br>Kode verifikasi: {{ $o['ttd']['kode'] }}</div>
+                        @php
+                            $img = $dataUri($o['ttd']['file'] ?? null);
+                            $isQr = ($o['ttd']['jenis'] ?? null) === 'qr';
+                        @endphp
+                        @if($img)
+                            <img src="{{ $img }}" alt="{{ $isQr ? 'QR Verifikasi' : 'Tanda tangan' }}" style="{{ $isQr ? 'width:64px; height:64px; display:block; margin:2px auto;' : 'max-height:42px; max-width:160px;' }}">
+                        @endif
+                        <div class="xs muted">
+                            Ditandatangani elektronik{{ $isQr ? ' (QR)' : '' }} {{ $o['ttd']['waktu'] }}<br>
+                            Kode verifikasi:
+                            @if(! empty($o['ttd']['verify_url']))
+                                <a href="{{ $o['ttd']['verify_url'] }}" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:underline;">{{ $o['ttd']['kode'] }}</a>
+                            @else
+                                {{ $o['ttd']['kode'] }}
+                            @endif
+                        </div>
                     @endif
                 </td>
                 <td class="c">{{ $o['tanggal'] ?? '' }}</td>

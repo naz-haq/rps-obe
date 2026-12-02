@@ -64,7 +64,7 @@ class RpsDocxExporter
 
         $this->addKop($section, $konteks, $rps, $institusi);
         $this->addIdentitasKpt($section, $rps, $mk);
-        $this->addOtorisasi($section);
+        $this->addOtorisasi($section, $rps);
         $this->addCapaian($section, $cplDiampu, $konteks);
         $this->addKorelasi($section, $konteks);
         $this->addDeskripsiSingkat($section, $mk);
@@ -149,20 +149,44 @@ class RpsDocxExporter
         $this->dataCell($table, $mk?->sifat ? ucfirst($mk->sifat) : '—', $widths[6], Jc::CENTER);
     }
 
-    private function addOtorisasi(Section $section): void
+    private function addOtorisasi(Section $section, RpsVersion $rps): void
     {
         $this->addHeading($section, 'Otorisasi / Pengesahan');
         $table = $this->newTable($section);
         $widths = [4400, 4400, 4400];
         $this->headRow($table, ['Pengembang RPS', 'Koordinator RMK', 'Ka Prodi'], $widths);
 
+        $otorisasi = app(RpsObeContext::class)->build($rps, true)['otorisasi'] ?? [];
+        $gambar = app(\App\Services\Media\GambarService::class);
+
         $table->addRow(1400);
-        foreach ($widths as $w) {
+        foreach ($widths as $idx => $w) {
+            $ot = $otorisasi[$idx] ?? null;
             $cell = $table->addCell($w, ['valign' => 'bottom']);
-            $cell->addText(' ', ['size' => 8]);
-            $cell->addText(' ', ['size' => 8]);
-            $cell->addText(' ', ['size' => 8]);
-            $cell->addText('(_______________________)', ['size' => 8], ['alignment' => Jc::CENTER]);
+            if (! empty($ot['ttd'])) {
+                $isQr = ($ot['ttd']['jenis'] ?? null) === 'qr';
+                if ($file = $gambar->untukDocx($ot['ttd']['file'] ?? null)) {
+                    $cell->addImage(
+                        $file,
+                        $isQr
+                            ? ['width' => 50, 'height' => 50, 'alignment' => Jc::CENTER]
+                            : ['height' => 32, 'alignment' => Jc::CENTER]
+                    );
+                }
+                $cell->addText('Kode: ' . $ot['ttd']['kode'], ['size' => 7, 'color' => self::MUTED], ['alignment' => Jc::CENTER, 'spaceAfter' => 20]);
+            } else {
+                $cell->addText(' ', ['size' => 8]);
+                $cell->addText(' ', ['size' => 8]);
+            }
+
+            if (! empty($ot['nama'])) {
+                $cell->addText((string) $ot['nama'], ['bold' => true, 'size' => 8.5], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                if (! empty($ot['nidn'])) {
+                    $cell->addText('NIDN ' . $ot['nidn'], ['size' => 7.5, 'color' => self::MUTED], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                }
+            } else {
+                $cell->addText('(_______________________)', ['size' => 8], ['alignment' => Jc::CENTER]);
+            }
         }
     }
 

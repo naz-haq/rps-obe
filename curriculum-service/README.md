@@ -77,6 +77,9 @@ Kunci penting (selain DB/APP standar Laravel):
 | `NVIDIA_BASE_URL` | Endpoint NVIDIA NIM (kompatibel OpenAI) | `https://integrate.api.nvidia.com/v1` |
 | `AI_EMBED_PROVIDER` / `AI_EMBED_MODEL` / `AI_EMBED_DIMENSIONS` | Provider & model embedding RAG | `openai` / `text-embedding-3-small` / `1536` |
 | `AI_GROUNDING_MIN_SCORE` | Ambang cosine minimal bukti grounding | `0.4` |
+| `QRSIGN_ENABLED` | Aktifkan integrasi tanda tangan QR terpusat (`AplikasiTTD`) | `false` |
+| `QRSIGN_BASE_URL` / `QRSIGN_API_TOKEN` | Endpoint & Service Bearer token aplikasi ke `qrsign-service` | — |
+| `QRSIGN_LOGO_VARIANT` | Sematkan lambang Fakultas Farmasi UMI di tengah QR (`umi` / `none`) | `umi` |
 
 > Di produksi, hanya variabel yang **terdaftar eksplisit** di blok `environment:` [`docker-compose.prod.yml`](../docker-compose.prod.yml) yang sampai ke kontainer. Kunci AI baru **wajib** ditambahkan di sana.
 

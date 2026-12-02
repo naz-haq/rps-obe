@@ -7,6 +7,7 @@ use App\Models\RpsVersion;
 use App\Models\Notifikasi;
 use App\Services\Approval\Exceptions\ApprovalException;
 use App\Services\Governance\AuditLogger;
+use App\Services\QrSign\RpsQrSignService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  */
 class RpsApprovalService
 {
+    public function __construct(private RpsQrSignService $qrSign) {}
+
     /** Peta transisi yang diizinkan: aksi => [status asal yang valid]. */
     private const TRANSISI = [
         'ajukan'  => ['draft', 'revisi'],
@@ -31,7 +34,7 @@ class RpsApprovalService
     /** Ajukan RPS untuk ditinjau (draft/revisi → review). */
     public function ajukan(RpsVersion $rps, array $aktor = []): RpsVersion
     {
-        return DB::transaction(function () use ($rps, $aktor) {
+        $updated = DB::transaction(function () use ($rps, $aktor) {
             $rps = $this->lockForTransition($rps, 'ajukan');
             $dari = $rps->status;
             $rps->forceFill([
@@ -44,12 +47,14 @@ class RpsApprovalService
 
             return $rps;
         });
+
+        return $this->qrSign->syncSignatures($updated);
     }
 
     /** Setujui RPS (review → approved, versi terkunci). */
     public function setujui(RpsVersion $rps, array $aktor = []): RpsVersion
     {
-        return DB::transaction(function () use ($rps, $aktor) {
+        $updated = DB::transaction(function () use ($rps, $aktor) {
             $rps = $this->lockForTransition($rps, 'setujui');
             $dari = $rps->status;
             $rps->forceFill([
@@ -63,6 +68,11 @@ class RpsApprovalService
 
             return $rps;
         });
+
+        $updated = $this->qrSign->syncSignatures($updated);
+        $this->qrSign->supersedeOlderVersions($updated);
+
+        return $updated;
     }
 
     /** Minta revisi (review → revisi). Catatan wajib agar dosen tahu perbaikannya. */
@@ -73,7 +83,7 @@ class RpsApprovalService
             throw new ApprovalException('Catatan revisi wajib diisi agar penyusun tahu bagian yang perlu diperbaiki.');
         }
 
-        return DB::transaction(function () use ($rps, $aktor, $catatan) {
+        $updated = DB::transaction(function () use ($rps, $aktor, $catatan) {
             $rps = $this->lockForTransition($rps, 'revisi');
             $dari = $rps->status;
             $rps->forceFill([
@@ -85,12 +95,16 @@ class RpsApprovalService
 
             return $rps;
         });
+
+        $this->qrSign->revokeSignatures($updated, 'Diminta revisi: ' . $catatan);
+
+        return $updated->fresh() ?? $updated;
     }
 
     /** Tarik pengajuan (review → draft) oleh penyusun. */
     public function tarik(RpsVersion $rps, array $aktor = []): RpsVersion
     {
-        return DB::transaction(function () use ($rps, $aktor) {
+        $updated = DB::transaction(function () use ($rps, $aktor) {
             $rps = $this->lockForTransition($rps, 'tarik');
             $dari = $rps->status;
             $rps->forceFill([
@@ -102,6 +116,10 @@ class RpsApprovalService
 
             return $rps;
         });
+
+        $this->qrSign->revokeSignatures($updated, 'Pengajuan ditarik oleh penyusun');
+
+        return $updated->fresh() ?? $updated;
     }
 
     private function pastikanBoleh(string $aksi, string $statusSekarang): void

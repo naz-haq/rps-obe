@@ -527,7 +527,8 @@ class RpsGeneratorService
     /** Buka staging kembali; dokumen dan audit lama tetap tersimpan sampai commit ulang. */
     public function reopen(GenerateSession $session, array $actor): GenerateSession
     {
-        return DB::transaction(function () use ($session, $actor) {
+        $revokedRps = null;
+        $result = DB::transaction(function () use ($session, $actor, &$revokedRps) {
             $locked = GenerateSession::query()->lockForUpdate()->findOrFail($session->id);
             $rps = RpsVersion::query()->lockForUpdate()->find($locked->rps_version_id);
             if (! $rps || $locked->status !== 'committed') {
@@ -562,6 +563,7 @@ class RpsGeneratorService
 
             // Belum disetujui: kembalikan versi ini ke draf untuk disunting di tempat.
             $rps->update(['status' => 'draft', 'submitted_at' => null]);
+            $revokedRps = $rps;
             $locked->update(['status' => 'berjalan', 'revisi' => (int) $locked->revisi + 1]);
             RpsApprovalLog::create([
                 'institusi_id' => $rps->institusi_id,
@@ -575,6 +577,12 @@ class RpsGeneratorService
             ]);
             return $locked;
         });
+
+        if ($revokedRps instanceof RpsVersion) {
+            app(\App\Services\QrSign\RpsQrSignService::class)->revokeSignatures($revokedRps, 'Dikembalikan ke draf generator');
+        }
+
+        return $result;
     }
 
     public function assertSessionEditable(GenerateSession $session): void

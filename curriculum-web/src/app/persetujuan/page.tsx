@@ -40,74 +40,82 @@ export default async function PersetujuanPage({ searchParams }: { searchParams: 
         subtitle="Antrian tinjauan alur Dosen → Kaprodi/STPMP. Setujui untuk mengunci versi, atau minta revisi dengan catatan."
       />
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {STATUS_FILTER.map((f) => {
-          const active = status === f.value;
-          return (
-            <a
-              key={f.value}
-              href={`${basePath}?status=${f.value}`}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                active ? "bg-brand-600 text-white" : "border border-border bg-surface text-muted hover:bg-gray-50"
-              }`}
-            >
-              {f.label}
-            </a>
-          );
-        })}
-      </div>
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+          <nav aria-label="Filter status persetujuan" className="flex flex-wrap gap-1 rounded-xl bg-surface-2 p-1 ring-1 ring-inset ring-border/70">
+            {STATUS_FILTER.map((f) => {
+              const active = status === f.value;
+              return (
+                <a
+                  key={f.value}
+                  href={`${basePath}?status=${f.value}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-lg px-2.5 py-1 text-xs transition ${
+                    active
+                      ? "bg-surface font-semibold text-ink shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+                      : "font-medium text-muted hover:text-ink"
+                  }`}
+                >
+                  {f.label}
+                </a>
+              );
+            })}
+          </nav>
+        </div>
 
-      {!list || list.data.length === 0 ? (
-        <Card>
+        {!list || list.data.length === 0 ? (
           <EmptyState
             title="Tidak ada RPS pada status ini"
             hint="Antrian tinjauan kosong. RPS yang diajukan dosen akan muncul di sini."
           />
-        </Card>
-      ) : (
-        <Card>
-          <Table>
-            <thead>
-              <tr>
-                <SortableTh label="Mata Kuliah" column="kode_mk" sort={sort} dir={dir} basePath={basePath} params={params} />
-                <SortableTh label="Versi" column="versi" sort={sort} dir={dir} basePath={basePath} params={params} />
-                <Th className="text-right">Minggu</Th>
-                <Th className="text-right">Komponen</Th>
-                <SortableTh label="Diajukan" column="submitted_at" sort={sort} dir={dir} basePath={basePath} params={params} />
-                <SortableTh label="Status" column="status" sort={sort} dir={dir} basePath={basePath} params={params} />
-                <Th className="text-right">Aksi</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.map((r) => (
-                <tr key={r.id} className="hover:bg-gray-50">
-                  <Td className="font-medium text-ink">
-                    <Link href={`/rps/${r.id}`} className="text-brand-700 hover:underline">{r.nama_mk ?? r.kode_mk}</Link>
-                    {r.nama_mk && <span className="mt-0.5 block text-xs font-normal text-muted">{r.kode_mk}</span>}
-                  </Td>
-                  <Td><Badge tone="brand">v{r.versi}</Badge></Td>
-                  <Td className="text-right tabular-nums">{r.minggu_count ?? 0}</Td>
-                  <Td className="text-right tabular-nums">{r.komponen_count ?? 0}</Td>
-                  <Td className="text-muted">
-                    {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString("id-ID") : "—"}
-                  </Td>
-                  <Td><Badge tone={rpsStatusTone(r.status)}>{rpsStatusLabel(r.status)}</Badge></Td>
-                  <Td className="text-right">
-                    {r.status === "review" ? (
-                      <TinjauActions id={r.id} />
-                    ) : (
-                      <Link href={`/rps/${r.id}`} className="text-sm font-medium text-brand-700 hover:underline">
-                        Buka →
-                      </Link>
-                    )}
-                  </Td>
+        ) : (
+          <>
+            <Table>
+              <thead>
+                <tr>
+                  <SortableTh label="Mata Kuliah" column="kode_mk" sort={sort} dir={dir} basePath={basePath} params={params} />
+                  <SortableTh label="Versi" column="versi" sort={sort} dir={dir} basePath={basePath} params={params} />
+                  <Th className="text-right">Minggu</Th>
+                  <Th className="text-right">Komponen</Th>
+                  <SortableTh label="Diajukan" column="submitted_at" sort={sort} dir={dir} basePath={basePath} params={params} />
+                  <SortableTh label="Status" column="status" sort={sort} dir={dir} basePath={basePath} params={params} />
+                  <Th className="text-right">Aksi</Th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-          <Pagination meta={list.meta} basePath={basePath} params={params} />
-        </Card>
-      )}
+              </thead>
+              <tbody>
+                {list.data.map((r) => (
+                  <tr key={r.id} className="transition hover:bg-surface-2">
+                    <Td className="font-semibold text-ink">
+                      <Link href={`/rps/${r.id}`} className="text-brand-700 hover:underline">{r.nama_mk ?? r.kode_mk}</Link>
+                      {r.nama_mk && <span className="mt-0.5 block text-xs font-normal text-muted">{r.kode_mk}</span>}
+                    </Td>
+                    <Td><Badge tone="brand">v{r.versi}</Badge></Td>
+                    <Td className="text-right tabular-nums">{r.minggu_count ?? 0}</Td>
+                    <Td className="text-right tabular-nums">{r.komponen_count ?? 0}</Td>
+                    <Td className="tabular-nums text-muted">
+                      {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString("id-ID") : "—"}
+                    </Td>
+                    <Td><Badge tone={rpsStatusTone(r.status)}>{rpsStatusLabel(r.status)}</Badge></Td>
+                    <Td className="text-right">
+                      {r.status === "review" ? (
+                        <TinjauActions id={r.id} />
+                      ) : (
+                        <Link
+                          href={`/rps/${r.id}`}
+                          className="btn-press inline-flex h-7 items-center gap-1 rounded-lg bg-brand-50 px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                        >
+                          Buka <span aria-hidden="true">→</span>
+                        </Link>
+                      )}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+            <Pagination meta={list.meta} basePath={basePath} params={params} />
+          </>
+        )}
+      </Card>
     </div>
   );
 }

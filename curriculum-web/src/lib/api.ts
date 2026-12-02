@@ -703,8 +703,22 @@ export type RpsObe = {
     nama: string | null;
     nidn: string | null;
     tanggal: string | null;
-    ttd: { waktu: string; kode: string } | null;
+    ttd: {
+      jenis?: "qr" | "spesimen";
+      waktu: string;
+      kode: string;
+      verify_url?: string | null;
+    } | null;
   }[];
+  qrsign?: {
+    enabled: boolean;
+    status: "valid" | "superseded" | "revoked" | "pending_sync" | string | null;
+    document_verify_url: string | null;
+    sha256: string | null;
+    synced_at: string | null;
+    last_error: string | null;
+    replaced_by_versi: number | null;
+  };
   deskripsi: string | null;
   cpl: { kode: string; deskripsi: string; kontribusi: "Utama" | "Pendukung" }[];
   cpmk: { kode: string; deskripsi: string; cpl: string[] }[];

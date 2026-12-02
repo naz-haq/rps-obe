@@ -76,3 +76,10 @@ export async function simpanKelengkapan(id: number, fd: FormData): Promise<ApiRe
   revalidatePath(`/rps/${id}`);
   return res;
 }
+
+/** Sinkronkan / terbitkan ulang tanda tangan QR Code terpusat untuk dokumen RPS ini. */
+export async function syncQrSignAction(id: number): Promise<ApiResult> {
+  const res = await apiPost(`/rps-versions/${id}/sync-qrsign`);
+  revalidatePath(`/rps/${id}`);
+  return res;
+}

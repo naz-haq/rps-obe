@@ -56,9 +56,39 @@ class RpsVersionController extends Controller
                 'message' => 'RPS yang sudah disetujui prodi bersifat final dan tidak dapat dihapus.',
             ], 422);
         }
+        app(\App\Services\QrSign\RpsQrSignService::class)->revokeSignatures($rpsVersion, 'Dokumen RPS dihapus');
         $rpsVersion->delete();
 
         return response()->json(['message' => 'Dokumen RPS dihapus.']);
+    }
+
+    /** Sinkronkan / terbitkan ulang tanda tangan QR Code terpusat untuk RPS ini. */
+    public function syncQrSign(RpsVersion $rpsVersion)
+    {
+        $qrSign = app(\App\Services\QrSign\RpsQrSignService::class);
+        if (! $qrSign->isEnabled()) {
+            return response()->json([
+                'message' => 'Layanan QR-Sign belum diaktifkan pada konfigurasi server.',
+            ], 422);
+        }
+        if ($rpsVersion->status !== 'review' && ! $rpsVersion->pernahDisetujui()) {
+            return response()->json([
+                'message' => 'Tanda tangan QR hanya dapat diterbitkan setelah RPS diajukan atau disetujui.',
+            ], 422);
+        }
+
+        try {
+            $updated = $qrSign->syncSignatures($rpsVersion, true);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 502);
+        }
+
+        return response()->json([
+            'message' => 'Tanda tangan QR Code berhasil disinkronkan.',
+            'data'    => new RpsVersionResource($updated),
+        ]);
     }
 
     /**
@@ -367,6 +397,7 @@ class RpsVersionController extends Controller
             'cplDiampu'  => $cplDiampu,
             'konteks'    => $konteks,
             'logoFile'   => app(RpsObeContext::class)->logoFile($rpsVersion->institusi_id),
+            'otorisasi'  => app(RpsObeContext::class)->build($rpsVersion, true)['otorisasi'],
         ]);
     }
 
