@@ -37,6 +37,8 @@
 /*.mermaid
 /*.html
 /*.pdf
+/*.txt
+/*.docx
 
 # ===== Misc =====
 .DS_Store

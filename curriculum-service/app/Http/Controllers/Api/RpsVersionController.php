@@ -250,6 +250,8 @@ class RpsVersionController extends Controller
             'komponenPenilaian.rubrik.kriteria',
         ])->loadCount(['minggu', 'komponenPenilaian']);
 
+        app(\App\Services\Rps\RpsCapaianSnapshot::class)->hydrate($rpsVersion);
+
         $ctx = app(RpsPrintContext::class);
         $minggu = $rpsVersion->minggu
             ->sortBy('minggu_ke')
@@ -315,6 +317,7 @@ class RpsVersionController extends Controller
     public function traceability(RpsVersion $rpsVersion)
     {
         $rpsVersion->load(['minggu.subCpmk.cpmk.cpl']);
+        app(\App\Services\Rps\RpsCapaianSnapshot::class)->hydrate($rpsVersion);
 
         $rantai = [];
         foreach ($rpsVersion->minggu->sortBy('minggu_ke') as $m) {
@@ -367,6 +370,7 @@ class RpsVersionController extends Controller
             'komponenPenilaian.subCpmk.cpmk',
             'komponenPenilaian.rubrik.kriteria',
         ]);
+        app(\App\Services\Rps\RpsCapaianSnapshot::class)->hydrate($rpsVersion);
 
         // MK bisa di institusi berbeda dari RPS (hierarki tenant); fallback
         // ke pencarian kode_mk saja agar detail MK tetap terisi di PDF.

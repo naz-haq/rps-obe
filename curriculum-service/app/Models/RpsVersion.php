@@ -18,6 +18,7 @@ class RpsVersion extends Model
         'berlaku_mulai' => 'date',
         'kelengkapan' => 'array',
         'qrsign' => 'array',
+        'capaian_snapshot' => 'array',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
     ];

@@ -82,12 +82,7 @@ class RpsObeContext
     /** @param bool $denganBerkas sertakan path absolut logo/TTD (hanya untuk render cetak, jangan ke JSON). */
     public function build(RpsVersion $rps, bool $denganBerkas = false): array
     {
-        $rps->loadMissing([
-            'minggu.subCpmk.cpmk',
-            'minggu.subCpmkSemua.cpmk',
-            'komponenPenilaian.subCpmk.cpmk',
-            'komponenPenilaian.rubrik.kriteria',
-        ]);
+        $hydrated = app(RpsCapaianSnapshot::class)->hydrate($rps);
         $base = $this->print->build($rps);
         $kel = is_array($rps->kelengkapan) ? $rps->kelengkapan : [];
 
@@ -100,19 +95,13 @@ class RpsObeContext
         $minggu = $rps->minggu->sortBy('minggu_ke')->values();
         $komponen = $rps->komponenPenilaian->values();
 
-        // Sub-CPMK & CPMK yang benar-benar dipakai versi ini (pekan + komponen).
-        $subIds = $minggu->flatMap(fn($m) => $this->print->subIdsMinggu($m))
-            ->merge($komponen->pluck('sub_cpmk_id'))
-            ->filter()->unique()->values();
-        $subs = SubCpmk::whereIn('id', $subIds)->with('cpmk')->get()
-            ->sortBy('kode', SORT_NATURAL | SORT_FLAG_CASE)->values();
-        $cpmks = Cpmk::whereIn('id', $subs->pluck('cpmk_id')->filter()->unique())->get()
-            ->sortBy('kode', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        // Sub-CPMK & CPMK versi ini (dari capaian_snapshot bila telah dibekukan).
+        $subs = $hydrated['subs'];
+        $cpmks = $hydrated['cpmks'];
         $cpmkKode = $cpmks->pluck('kode', 'id');
 
-        $cpmkCpl = CpmkCpl::whereIn('cpmk_id', $cpmks->pluck('id'))->get();
-        $cpls = Cpl::whereIn('id', $cpmkCpl->pluck('cpl_id')->unique())->get()
-            ->sortBy('kode', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        $cpmkCpl = $hydrated['cpmkCpl'];
+        $cpls = $hydrated['cpls'];
         $cplKode = $cpls->pluck('kode', 'id');
         $cplPerCpmk = [];
         $cpmkPerCpl = [];

@@ -209,21 +209,37 @@ export function MatrixShell({
 }) {
   return (
     <div>
-      <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-3.5">
         <div>
           <h2 className="text-sm font-semibold text-ink">{title}</h2>
-          {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
         </div>
-        {ai && !empty && (
-          <button
-            type="button"
-            onClick={ai.onRun}
-            disabled={ai.busy}
-            className={buttonClass("ai", "xs") + " shrink-0 whitespace-nowrap"}
-          >
-            {ai.busy ? "AI menyusun saran…" : "✨ Saran AI"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {!empty && (
+            <div className="hidden items-center gap-2.5 text-[11px] text-muted sm:flex" aria-hidden="true">
+              <span className="inline-flex items-center gap-1">
+                <span className="inline-block h-3 w-3 rounded bg-brand-600" /> Tertaut
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="inline-block h-3 w-3 rounded border border-amber-400 bg-amber-100" /> Usulan
+              </span>
+            </div>
+          )}
+          {ai && !empty && (
+            <button
+              type="button"
+              onClick={ai.onRun}
+              disabled={ai.busy}
+              className={buttonClass("ai", "xs") + " shrink-0 whitespace-nowrap"}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              {ai.busy ? "Menyusun usulan…" : "Usulan Pemetaan"}
+            </button>
+          )}
+        </div>
       </div>
       {ai && !empty && (ai.suggestedCount > 0 || ai.error) && (
         <div className="border-b border-border px-5 py-2.5">

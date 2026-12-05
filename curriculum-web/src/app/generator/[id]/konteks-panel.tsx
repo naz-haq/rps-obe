@@ -49,14 +49,23 @@ export function KonteksPanel({ session, committed }: { session: GenerateSession;
   };
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-ink">Rujukan Tambahan untuk AI</h3>
-          <p className="text-xs text-muted">
+    <section className="rounded-[14px] border border-border bg-surface p-4 shadow-[var(--sh-card)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-ink">Rujukan Tambahan Sesi</h3>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                terisi.length > 0 ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {terisi.length > 0 ? `${terisi.length} terisi` : "Opsional"}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-muted">
             {terisi.length > 0
               ? `Terisi: ${terisi.map((f) => f.label).join(" · ")}`
-              : "Belum diisi — AI hanya berpegang pada data MK, CPL, bahan kajian, pustaka, dan dokumen tertaut."}
+              : "Kompetensi khusus, Body of Knowledge (BoK), dan bahan kajian tambahan sesi ini."}
           </p>
         </div>
         {!committed && (

@@ -20,7 +20,7 @@ export function Modal({
   title: string;
   children: (close: () => void) => ReactNode;
   triggerVariant?: "primary" | "secondary" | "ghost" | "danger";
-  triggerSize?: "sm" | "md";
+  triggerSize?: "xs" | "sm" | "md";
   size?: "md" | "lg";
 }) {
   const ref = useRef<HTMLDialogElement>(null);

@@ -36,8 +36,16 @@ export function QrSignSyncButton({ id }: { id: number }) {
   );
 }
 
-/** Bilah aksi persetujuan pada halaman detail RPS. Tampilan menyesuaikan status. */
-export function ApprovalActions({ id, status }: { id: number; status: string }) {
+/** Bilah aksi persetujuan pada halaman detail RPS. Tampilan menyesuaikan status & hak akses. */
+export function ApprovalActions({
+  id,
+  status,
+  canApprove = false,
+}: {
+  id: number;
+  status: string;
+  canApprove?: boolean;
+}) {
   const aksi = aksiTersedia(status);
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
@@ -63,13 +71,13 @@ export function ApprovalActions({ id, status }: { id: number; status: string }) 
           <button
             type="button"
             disabled={pending !== null}
-            className={buttonClass("primary")}
+            className={buttonClass("primary", "sm")}
             onClick={() => jalankan("ajukan")}
           >
             {pending === "ajukan" ? "Mengajukan…" : "Ajukan untuk Tinjauan"}
           </button>
         )}
-        {aksi.setujui && (
+        {canApprove && aksi.setujui && (
           <CatatanModal
             id={id}
             aksi="setujui"
@@ -80,7 +88,7 @@ export function ApprovalActions({ id, status }: { id: number; status: string }) 
             konfirmasi="Setujui & Kunci"
           />
         )}
-        {aksi.revisi && (
+        {canApprove && aksi.revisi && (
           <CatatanModal
             id={id}
             aksi="revisi"
@@ -95,10 +103,10 @@ export function ApprovalActions({ id, status }: { id: number; status: string }) 
           <button
             type="button"
             disabled={pending !== null}
-            className={buttonClass("secondary")}
+            className={buttonClass("secondary", "sm")}
             onClick={() => jalankan("tarik")}
           >
-            {pending === "tarik" ? "Menarik…" : "Tarik"}
+            {pending === "tarik" ? "Menarik…" : "Tarik Pengajuan"}
           </button>
         )}
       </div>
@@ -157,7 +165,6 @@ function CatatanForm({
           id,
           aksi,
           catatan: String(fd.get("catatan") ?? ""),
-          actor_nama: String(fd.get("actor_nama") ?? "") || undefined,
         });
         setPending(false);
         if (r.ok) {
@@ -170,24 +177,16 @@ function CatatanForm({
       className="space-y-3"
     >
       <TextAreaField
-        label={wajib ? "Catatan Revisi" : "Catatan (opsional)"}
+        label={wajib ? "Catatan Revisi" : "Catatan Persetujuan (opsional)"}
         name="catatan"
         required={wajib}
         rows={4}
         placeholder={
           wajib
             ? "Jelaskan bagian yang perlu diperbaiki penyusun."
-            : "Catatan persetujuan, mis. sudah sesuai pedoman KPT."
+            : "Catatan persetujuan, mis. sudah sesuai pedoman KPT & OBE."
         }
       />
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-ink">Nama Peninjau (opsional)</span>
-        <input
-          name="actor_nama"
-          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-ring placeholder:text-gray-400"
-          placeholder="mis. Kaprodi / STPMP"
-        />
-      </label>
       {error && <p className="text-xs text-red-600">{error}</p>}
       <div className="flex justify-end gap-2 pt-1">
         <button type="button" onClick={close} className={buttonClass("secondary")}>Batal</button>

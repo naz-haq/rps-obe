@@ -65,13 +65,21 @@ export function DetailMkPanel({ sessionId, mk, committed }: { sessionId: number;
   };
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-ink">Detail MK oleh Dosen</h3>
-          <p className="text-xs text-muted">
-            Deskripsi, pustaka/referensi, dan sumber materi (buku/artikel) — tersimpan ke master MK, cukup diisi sekali.
-            {lengkap.length === 0 && " Deskripsi belum terisi."}
+    <section className="rounded-[14px] border border-border bg-surface p-4 shadow-[var(--sh-card)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-ink">Detail MK oleh Dosen</h3>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                lengkap.length > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+              }`}
+            >
+              {lengkap.length > 0 ? "Deskripsi terisi" : "Perlu deskripsi"}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-muted">
+            Deskripsi singkat, pustaka/referensi, pengampu, dan dokumen rujukan — tersimpan ke master MK.
           </p>
         </div>
         {!committed && (
@@ -105,9 +113,12 @@ export function DetailMkPanel({ sessionId, mk, committed }: { sessionId: number;
                   disabled={busyAi || pending}
                   onClick={saranDeskripsi}
                   className={buttonClass("ai", "xs")}
-                  title="Buat draf deskripsi dengan AI — wajib ditinjau sebelum disimpan"
+                  title="Susun draf deskripsi otomatis — wajib ditinjau sebelum disimpan"
                 >
-                  {busyAi ? "Meminta…" : "✨ Saran AI"}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                  {busyAi ? "Menyusun…" : "Bantu Draf"}
                 </button>
               </span>
               <textarea

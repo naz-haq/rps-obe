@@ -65,17 +65,15 @@ class RpsSnapshot
         ];
     }
 
-    /** Snapshot dari RPS resmi (committed). */
+    /** Snapshot dari RPS resmi (committed). Memakai `capaian_snapshot` versi tsb bila tersedia. */
     public function fromRpsVersion(RpsVersion $rps): array
     {
         $mk = MataKuliah::where('institusi_id', $rps->institusi_id)
             ->where('kode_mk', $rps->kode_mk)
             ->first();
 
-        $cpmks = Cpmk::where('institusi_id', $rps->institusi_id)
-            ->where('kode_mk', $rps->kode_mk)
-            ->with(['cpl:id,kode', 'taksonomi:id,kode', 'subCpmk.taksonomi:id,kode', 'subCpmk.indikator:id,sub_cpmk_id,deskripsi'])
-            ->get();
+        $hydrated = app(RpsCapaianSnapshot::class)->hydrate($rps);
+        $cpmks = $hydrated['allCpmks'];
 
         $subList = [];
         foreach ($cpmks as $cpmk) {
@@ -84,13 +82,11 @@ class RpsSnapshot
                     'kode'      => $sub->kode,
                     'cpmk_kode' => $cpmk->kode,
                     'deskripsi' => $sub->deskripsi,
-                    'taksonomi' => $this->taksonomiCodes($sub->taksonomi_kode ?: $sub->taksonomi?->kode),
+                    'taksonomi' => $this->taksonomiCodes($sub->taksonomi_kode ?: ($sub->relationLoaded('taksonomi') ? $sub->taksonomi?->kode : null)),
                     'indikator' => $sub->indikator->pluck('deskripsi')->all(),
                 ];
             }
         }
-
-        $rps->loadMissing(['minggu.subCpmk:id,kode', 'minggu.subCpmkSemua:id,kode', 'komponenPenilaian.subCpmk:id,kode']);
 
         return [
             'mata_kuliah' => $this->mkInfo($mk),
@@ -98,7 +94,7 @@ class RpsSnapshot
             'cpmk'        => $cpmks->map(fn(Cpmk $c) => [
                 'kode'      => $c->kode,
                 'deskripsi' => $c->deskripsi,
-                'taksonomi' => $this->taksonomiCodes($c->taksonomi_kode ?: $c->taksonomi?->kode),
+                'taksonomi' => $this->taksonomiCodes($c->taksonomi_kode ?: ($c->relationLoaded('taksonomi') ? $c->taksonomi?->kode : null)),
                 'cpl_kode'  => $c->cpl->pluck('kode')->all(),
             ])->all(),
             'sub_cpmk'    => $subList,

@@ -97,16 +97,24 @@ export default async function PersetujuanPage({ searchParams }: { searchParams: 
                     </Td>
                     <Td><Badge tone={rpsStatusTone(r.status)}>{rpsStatusLabel(r.status)}</Badge></Td>
                     <Td className="text-right">
-                      {r.status === "review" ? (
-                        <TinjauActions id={r.id} />
-                      ) : (
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <Link
-                          href={`/rps/${r.id}`}
-                          className="btn-press inline-flex h-7 items-center gap-1 rounded-lg bg-brand-50 px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                          href={`/rps/${r.id}?tab=pratinjau`}
+                          className="btn-press inline-flex h-8 items-center gap-1 rounded-[9px] border border-border-strong/80 bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:bg-surface-2 hover:text-ink"
                         >
-                          Buka <span aria-hidden="true">→</span>
+                          Pratinjau
                         </Link>
-                      )}
+                        {r.status === "review" ? (
+                          <TinjauActions id={r.id} />
+                        ) : (
+                          <Link
+                            href={`/rps/${r.id}`}
+                            className="btn-press inline-flex h-8 items-center gap-1 rounded-[9px] bg-brand-50 px-2.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
+                          >
+                            Buka <span aria-hidden="true">→</span>
+                          </Link>
+                        )}
+                      </div>
                     </Td>
                   </tr>
                 ))}

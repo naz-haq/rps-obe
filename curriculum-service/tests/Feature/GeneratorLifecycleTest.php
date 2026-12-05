@@ -681,7 +681,7 @@ class GeneratorLifecycleTest extends TestCase
     }
 
     #[DataProvider('protectedSharedChanges')]
-    public function test_older_approved_rps_blocks_new_session_changes_to_shared_outcomes(string $stage, string $key, string $field, mixed $value): void
+    public function test_older_approved_rps_retains_frozen_outcomes_when_new_version_commits_changes(string $stage, string $key, string $field, mixed $value): void
     {
         $olderSession = $this->committedSession('approved');
         $approved = $olderSession->rpsVersion()->firstOrFail();
@@ -689,27 +689,48 @@ class GeneratorLifecycleTest extends TestCase
         $this->assertNotNull($approved->approved_at);
         $this->assertSame('setujui', $approved->approvalLogs()->orderByDesc('id')->firstOrFail()->aksi);
 
+        $approvedShowBefore = $this->getJson("/api/v1/rps-versions/{$approved->id}")->assertOk()->json('data');
+        $approvedTraceBefore = $this->getJson("/api/v1/rps-versions/{$approved->id}/traceability")->assertOk()->json('data');
+        $approvedSnapshotBefore = app(\App\Services\Rps\RpsSnapshot::class)->fromRpsVersion($approved->fresh());
+        $approvedHtmlBefore = $this->get("/api/v1/rps-versions/{$approved->id}/cetak")->assertOk()->getContent();
+
         $session = $this->manualSession();
         $this->assertSame($olderSession->mk_id, $session->mk_id);
         $this->assertNull($session->rps_version_id);
         $edited = $session->draf[$stage];
         $edited[$key][0][$field] = $value;
-        // Staging can be edited; the course-wide conservative guard is at commit.
         $this->generator->acceptStage($session, $stage, $edited);
         $this->assertFalse($this->generator->readyToCommit($session->fresh()));
         foreach (['cpmk', 'sub_cpmk', 'mingguan', 'penilaian'] as $reviewedStage) {
             $this->generator->acceptStage($session->fresh(), $reviewedStage);
         }
         $this->assertTrue($this->generator->readyToCommit($session->fresh()));
-        $before = $this->snapshot();
 
-        $this->postJson($this->url($session, 'commit'))->assertUnprocessable();
-        $this->assertSame($before, $this->snapshot());
-        $this->assertGeneratorRejected(fn() => $this->generator->commit($session->fresh()));
-        $this->assertSame($before, $this->snapshot());
-        $this->assertNull($session->fresh()->rps_version_id);
-        $this->assertSame('selesai', $session->fresh()->status);
-        $this->assertCommittedGraph($approved->fresh(), 1);
+        // Commit versi baru KINI BERHASIL sebagai v2 tanpa mengubah isi v1 yang sudah disetujui!
+        $v2Id = $this->postJson($this->url($session, 'commit'))
+            ->assertCreated()
+            ->assertJsonPath('data.session.status', 'committed')
+            ->json('data.rps.id');
+
+        $v2 = RpsVersion::findOrFail($v2Id);
+        $this->assertNotSame($approved->id, $v2->id);
+        $this->assertSame(2, (int) $v2->versi);
+        $this->assertSame('draft', $v2->status);
+
+        // Dokumen v1 (approved) tetap identik 100% di seluruh representasi (JSON show, traceability, RpsSnapshot, & HTML cetak).
+        $approvedShowAfter = $this->getJson("/api/v1/rps-versions/{$approved->id}")->assertOk()->json('data');
+        $approvedTraceAfter = $this->getJson("/api/v1/rps-versions/{$approved->id}/traceability")->assertOk()->json('data');
+        $approvedSnapshotAfter = app(\App\Services\Rps\RpsSnapshot::class)->fromRpsVersion($approved->fresh());
+        $approvedHtmlAfter = $this->get("/api/v1/rps-versions/{$approved->id}/cetak")->assertOk()->getContent();
+
+        $this->assertSame($approvedShowBefore, $approvedShowAfter);
+        $this->assertSame($approvedTraceBefore, $approvedTraceAfter);
+        $this->assertSame($approvedSnapshotBefore, $approvedSnapshotAfter);
+        $this->assertSame($approvedHtmlBefore, $approvedHtmlAfter);
+
+        // Sedangkan v2 membawa perubahan capaian yang baru.
+        $v2Snapshot = app(\App\Services\Rps\RpsSnapshot::class)->fromRpsVersion($v2->fresh());
+        $this->assertNotSame($approvedSnapshotBefore, $v2Snapshot);
     }
 
     public static function protectedSharedChanges(): array

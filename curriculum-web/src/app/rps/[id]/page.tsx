@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet, BACKEND_PROXY, type Single, type RpsDetail, type RpsTraceability, type RpsApprovalLog } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 import { rpsStatusLabel, rpsStatusTone, deteksiUjian } from "@/lib/rps-status";
-import { PageHeader, Card, CardBody, Stat, Badge, Table, Th, Td, EmptyState, BulletCell } from "@/components/ui";
+import { PageHeader, Card, CardBody, Stat, Badge, Table, Th, Td, EmptyState, BulletCell, buttonClass } from "@/components/ui";
 import { ApprovalActions, QrSignSyncButton } from "./approval";
 import { KelengkapanButton } from "./kelengkapan";
+import { RpsDetailTabs, type RpsTabKey } from "./rps-tabs";
 import { ReopenButton } from "../../generator/reopen-button";
 
 const AKSI_LABEL: Record<string, string> = {
@@ -15,8 +17,17 @@ const AKSI_LABEL: Record<string, string> = {
   buka_draf: "Dikembalikan ke draf generator",
 };
 
-export default async function RpsDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+const VALID_TABS = new Set<RpsTabKey>(["ringkasan", "mingguan", "keterlacakan", "pratinjau"]);
+
+export default async function RpsDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const initialTab: RpsTabKey = VALID_TABS.has(sp.tab as RpsTabKey) ? (sp.tab as RpsTabKey) : "ringkasan";
 
   let detail: RpsDetail;
   try {
@@ -26,72 +37,28 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
     notFound();
   }
 
-  const trace = await apiGet<Single<RpsTraceability>>(`/rps-versions/${id}/traceability`)
-    .then((r) => r.data)
-    .catch(() => null);
-
-  const riwayat = await apiGet<{ data: RpsApprovalLog[] }>(`/rps-versions/${id}/riwayat-persetujuan`)
-    .then((r) => r.data)
-    .catch(() => [] as RpsApprovalLog[]);
+  const [user, trace, riwayat] = await Promise.all([
+    getCurrentUser(),
+    apiGet<Single<RpsTraceability>>(`/rps-versions/${id}/traceability`)
+      .then((r) => r.data)
+      .catch(() => null),
+    apiGet<{ data: RpsApprovalLog[] }>(`/rps-versions/${id}/riwayat-persetujuan`)
+      .then((r) => r.data)
+      .catch(() => [] as RpsApprovalLog[]),
+  ]);
+  const canApprove = Boolean(user?.permissions.includes("persetujuan.approve"));
 
   const { rps, minggu, komponen, konteks, obe } = detail;
   const totalBobot =
     Math.round(komponen.reduce((a, k) => a + Number(k.bobot_persen ?? 0), 0) * 100) / 100;
 
-  return (
-    <div>
-      <PageHeader
-        title={rps.nama_mk ?? rps.kode_mk}
-        subtitle={`${rps.kode_mk} · v${rps.versi}`}
-        actions={
-          <div className="flex items-center gap-3">
-            {!rps.editing_in_generator && <ApprovalActions id={rps.id} status={rps.status} />}
-            {rps.can_reopen && rps.generate_session_id && <ReopenButton sessionId={rps.generate_session_id} navigate />}
-            {rps.editing_in_generator && rps.generate_session_id && <Link href={`/generator/${rps.generate_session_id}`} className="text-sm text-brand-700 underline">Lanjutkan penyuntingan draf</Link>}
-            <a
-              href={`${BACKEND_PROXY}/rps-versions/${id}/cetak`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Cetak / Unduh PDF
-            </a>
-            <a
-              href={`${BACKEND_PROXY}/rps-versions/${id}/docx`}
-              className="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:bg-gray-50"
-            >
-              Unduh DOCX
-            </a>
-            <span className="text-xs text-muted">
-              Format KPT 2024:{" "}
-              <a href={`${BACKEND_PROXY}/rps-versions/${id}/cetak?format=kpt`} target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline">PDF</a>
-              {" · "}
-              <a href={`${BACKEND_PROXY}/rps-versions/${id}/docx?format=kpt`} className="text-brand-700 hover:underline">DOCX</a>
-            </span>
-            <Link href="/rps" className="text-sm text-brand-700 hover:underline">
-              ← Semua RPS
-            </Link>
-          </div>
-        }
-      />
+  const isSubmitted = rps.status === "review" || rps.status === "approved";
+  const isApproved = rps.status === "approved";
 
-      {rps.status === "revisi" && rps.catatan_review && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <span className="font-semibold">Catatan revisi dari peninjau:</span> {rps.catatan_review}
-        </div>
-      )}
-
-      {rps.editing_in_generator && <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Dokumen ini menampilkan commit terakhir. Draf sedang disunting; commit ulang diperlukan sebelum pengajuan.</p>}
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat label="Minggu" value={minggu.length} />
-        <Stat label="Komponen Nilai" value={komponen.length} hint={`Total ${totalBobot}%`} />
-        <Stat label="CPL Diampu" value={trace?.cpl_diampu.length ?? 0} />
-        <Stat label="Status" value={<Badge tone={rpsStatusTone(rps.status)}>{rpsStatusLabel(rps.status)}</Badge>} />
-      </div>
-
+  const ringkasanNode = (
+    <>
       {obe && (
-        <Card className="mt-6">
+        <Card>
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
             <h2 className="text-sm font-semibold text-ink">Kelengkapan Dokumen</h2>
             {rps.final ? (
@@ -233,7 +200,7 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
 
       {/* Konteks MK: Bahan Kajian, Pustaka, Pengampu, Prasyarat, Matriks korelasi */}
       {konteks && (
-        <Card className="mt-6">
+        <Card>
           <div className="border-b border-border px-5 py-3.5">
             <h2 className="text-sm font-semibold text-ink">Konteks Mata Kuliah</h2>
           </div>
@@ -304,66 +271,21 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
               )}
             </div>
           </CardBody>
-
-          {konteks.matriks_korelasi.baris.length > 0 && (
-            <div className="border-t border-border">
-              <div className="px-5 py-3">
-                <h3 className="text-sm font-semibold text-ink">Matriks Korelasi Sub-CPMK × CPL</h3>
-                <p className="text-xs text-muted">
-                  Bobot % kontribusi Sub-CPMK ke tiap CPL (turunan bobot CPMK × CPL) serta kontribusi Sub-CPMK ke MK berdasarkan jumlah minggu pertemuan (total {konteks.matriks_korelasi.total_minggu} minggu aktif).
-                </p>
-              </div>
-              <Table bordered>
-                <thead>
-                  <tr>
-                    <Th>Sub-CPMK</Th>
-                    {konteks.matriks_korelasi.cpl.map((c) => (
-                      <Th key={c.id} className="text-center">{c.kode} (%)</Th>
-                    ))}
-                    <Th className="text-center">Bobot Penilaian (%)</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {konteks.matriks_korelasi.baris.map((b, i) => (
-                    <tr key={i} className="hover:bg-gray-50">
-                      <Td className="font-medium text-ink">{b.sub_cpmk}</Td>
-                      {konteks.matriks_korelasi.cpl.map((c) => (
-                        <Td key={c.id} className="text-center tabular-nums text-muted">
-                          {b.bobot_per_cpl[c.kode] != null ? b.bobot_per_cpl[c.kode] : ""}
-                        </Td>
-                      ))}
-                      <Td className="text-center tabular-nums">{b.bobot_nilai ?? ""}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-              {konteks.matriks_korelasi.cpmk_kontribusi.length > 0 && (
-                <div className="border-t border-border bg-gray-50 px-5 py-3 text-xs">
-                  <span className="font-semibold text-ink">Rekap kontribusi per CPMK</span>
-                  <span className="text-muted"> (berdasarkan jumlah minggu pertemuan):</span>
-                  <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                    {konteks.matriks_korelasi.cpmk_kontribusi.map((c) => (
-                      <li key={c.cpmk} className="tabular-nums">
-                        <span className="font-medium text-ink">{c.cpmk}</span>
-                        <span className="text-muted"> — {c.jumlah_minggu} mg ({c.kontribusi_persen}%)</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
         </Card>
       )}
+    </>
+  );
 
+  const mingguanNode = (
+    <>
       {/* Rencana mingguan */}
-      <Card className="mt-6">
+      <Card>
         <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-3.5">
           <h2 className="text-sm font-semibold text-ink">Rencana Pembelajaran Mingguan</h2>
           {minggu.length > 0 && (
             <Link
               href={`/rps/${rps.id}/pertemuan`}
-              className="shrink-0 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-gray-50"
+              className="shrink-0 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-surface-2"
             >
               Rincian Pertemuan →
             </Link>
@@ -552,9 +474,62 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
           </CardBody>
         </Card>
       )}
+    </>
+  );
+
+  const keterlacakanNode = (
+    <>
+      {konteks && konteks.matriks_korelasi.baris.length > 0 && (
+        <Card>
+          <div className="border-b border-border px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-ink">Matriks Korelasi Sub-CPMK × CPL</h2>
+            <p className="text-xs text-muted">
+              Bobot % kontribusi Sub-CPMK ke tiap CPL (turunan bobot CPMK × CPL) serta kontribusi Sub-CPMK ke MK berdasarkan jumlah minggu pertemuan (total {konteks.matriks_korelasi.total_minggu} minggu aktif).
+            </p>
+          </div>
+          <Table bordered>
+            <thead>
+              <tr>
+                <Th>Sub-CPMK</Th>
+                {konteks.matriks_korelasi.cpl.map((c) => (
+                  <Th key={c.id} className="text-center">{c.kode} (%)</Th>
+                ))}
+                <Th className="text-center">Bobot Penilaian (%)</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {konteks.matriks_korelasi.baris.map((b, i) => (
+                <tr key={i} className="hover:bg-surface-2">
+                  <Td className="font-medium text-ink">{b.sub_cpmk}</Td>
+                  {konteks.matriks_korelasi.cpl.map((c) => (
+                    <Td key={c.id} className="text-center tabular-nums text-muted">
+                      {b.bobot_per_cpl[c.kode] != null ? b.bobot_per_cpl[c.kode] : ""}
+                    </Td>
+                  ))}
+                  <Td className="text-center tabular-nums">{b.bobot_nilai ?? ""}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+          {konteks.matriks_korelasi.cpmk_kontribusi.length > 0 && (
+            <div className="border-t border-border bg-surface-2/60 px-5 py-3 text-xs">
+              <span className="font-semibold text-ink">Rekap kontribusi per CPMK</span>
+              <span className="text-muted"> (berdasarkan jumlah minggu pertemuan):</span>
+              <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+                {konteks.matriks_korelasi.cpmk_kontribusi.map((c) => (
+                  <li key={c.cpmk} className="tabular-nums">
+                    <span className="font-medium text-ink">{c.cpmk}</span>
+                    <span className="text-muted"> — {c.jumlah_minggu} mg ({c.kontribusi_persen}%)</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Traceability */}
-      <Card className="mt-6">
+      <Card>
         <div className="border-b border-border px-5 py-3.5">
           <h2 className="text-sm font-semibold text-ink">Traceability OBE</h2>
           <p className="text-xs text-muted">Rantai Sub-CPMK → CPMK → CPL beserta minggu pelaksanaan.</p>
@@ -571,7 +546,7 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
             </div>
             <ul className="space-y-2">
               {trace.rantai.map((r) => (
-                <li key={r.sub_cpmk} className="rounded-lg border border-border bg-gray-50/50 px-3 py-2">
+                <li key={r.sub_cpmk} className="rounded-lg border border-border bg-surface-2/60 px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="brand">{r.sub_cpmk}</Badge>
                     {r.cpmk && <Badge tone="neutral">← {r.cpmk}</Badge>}
@@ -589,7 +564,7 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
       </Card>
 
       {/* Riwayat persetujuan (audit trail) */}
-      <Card className="mt-6">
+      <Card>
         <div className="border-b border-border px-5 py-3.5">
           <h2 className="text-sm font-semibold text-ink">Riwayat Persetujuan</h2>
           <p className="text-xs text-muted">Jejak transisi status: siapa, kapan, dari status apa ke apa, dan catatannya.</p>
@@ -609,7 +584,7 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
                       <span className="text-muted">→</span>
                       <Badge tone={rpsStatusTone(log.ke_status)}>{rpsStatusLabel(log.ke_status)}</Badge>
                       {log.actor_nama && <span className="text-xs text-muted">oleh {log.actor_nama}</span>}
-                      <span className="ml-auto text-xs text-gray-400">
+                      <span className="ml-auto text-xs tabular-nums text-muted">
                         {new Date(log.created_at).toLocaleString("id-ID")}
                       </span>
                     </div>
@@ -621,6 +596,148 @@ export default async function RpsDetailPage({ params }: { params: Promise<{ id: 
           </CardBody>
         )}
       </Card>
+    </>
+  );
+
+  return (
+    <div>
+      <PageHeader
+        title={rps.nama_mk ?? rps.kode_mk}
+        subtitle={`${rps.kode_mk} · Versi ${rps.versi}${obe?.kop.tahun_akademik ? ` · TA ${obe.kop.tahun_akademik}` : ""}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {!rps.editing_in_generator && <ApprovalActions id={rps.id} status={rps.status} canApprove={canApprove} />}
+            {rps.can_reopen && rps.generate_session_id && <ReopenButton sessionId={rps.generate_session_id} navigate />}
+            {rps.editing_in_generator && rps.generate_session_id && (
+              <Link href={`/generator/${rps.generate_session_id}`} className={buttonClass("secondary", "sm")}>
+                Lanjutkan Penyuntingan Draf →
+              </Link>
+            )}
+            <a
+              href={`${BACKEND_PROXY}/rps-versions/${id}/cetak`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass("secondary", "sm")}
+            >
+              Cetak / PDF
+            </a>
+            <a
+              href={`${BACKEND_PROXY}/rps-versions/${id}/docx`}
+              className={buttonClass("secondary", "sm")}
+            >
+              Unduh DOCX
+            </a>
+            <Link href="/rps" className="px-1.5 text-sm font-medium text-brand-700 hover:underline">
+              ← Semua RPS
+            </Link>
+          </div>
+        }
+      />
+
+      {rps.status === "revisi" && rps.catatan_review && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span className="font-semibold">Catatan revisi dari peninjau:</span> {rps.catatan_review}
+        </div>
+      )}
+
+      {rps.editing_in_generator && (
+        <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Dokumen ini menampilkan commit terakhir. Draf sedang disunting; commit ulang diperlukan sebelum pengajuan.
+        </p>
+      )}
+
+      {/* Bilah Alur Pengesahan 3 Tahap ala SOP Maker v2.0.0 */}
+      <div
+        aria-label="Alur pengesahan RPS"
+        className="mb-5 flex flex-wrap items-center gap-2 rounded-[14px] border border-border bg-surface px-4 py-3 shadow-[var(--sh-card)]"
+      >
+        <div className="flex items-center gap-2">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
+            ✓
+          </span>
+          <div className="leading-tight">
+            <p className="text-xs font-semibold text-ink">1. Commit Generator</p>
+            <p className="text-[11px] text-muted">Versi v{rps.versi} terbentuk</p>
+          </div>
+        </div>
+
+        <span aria-hidden="true" className="hidden h-px min-w-4 flex-1 bg-border sm:block" />
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+              isSubmitted
+                ? "bg-emerald-100 text-emerald-700"
+                : rps.status === "revisi"
+                  ? "bg-red-100 text-red-700"
+                  : "bg-brand-600 text-white"
+            }`}
+          >
+            {isSubmitted ? "✓" : "2"}
+          </span>
+          <div className="leading-tight">
+            <p className="text-xs font-semibold text-ink">2. Pengajuan Koordinator MK</p>
+            <p className="text-[11px] text-muted">
+              {isSubmitted
+                ? "Telah diajukan untuk tinjauan"
+                : rps.status === "revisi"
+                  ? "Menunggu perbaikan dosen"
+                  : "Siap diajukan ke prodi"}
+            </p>
+          </div>
+        </div>
+
+        <span aria-hidden="true" className="hidden h-px min-w-4 flex-1 bg-border sm:block" />
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+              isApproved
+                ? "bg-emerald-100 text-emerald-700"
+                : rps.status === "review"
+                  ? "bg-brand-600 text-white"
+                  : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            {isApproved ? "✓" : "3"}
+          </span>
+          <div className="leading-tight">
+            <p className="text-xs font-semibold text-ink">3. Pengesahan Ketua Prodi</p>
+            <p className="text-[11px] text-muted">
+              {isApproved
+                ? "Disahkan & terkunci final"
+                : rps.status === "review"
+                  ? "Menunggu keputusan Kaprodi"
+                  : "Menunggu pengajuan"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Stat label="Pekan Pembelajaran" value={minggu.length} tone="brand" />
+        <Stat
+          label="Komponen Nilai"
+          value={komponen.length}
+          hint={`Total bobot ${totalBobot}%`}
+          tone={totalBobot === 100 ? "ok" : "warn"}
+        />
+        <Stat label="CPL Diampu" value={trace?.cpl_diampu.length ?? 0} tone="brand" />
+        <Stat
+          label="Status Dokumen"
+          value={<Badge tone={rpsStatusTone(rps.status)}>{rpsStatusLabel(rps.status)}</Badge>}
+          tone={isApproved ? "ok" : rps.status === "review" ? "warn" : "neutral"}
+        />
+      </div>
+
+      <RpsDetailTabs
+        rpsId={id}
+        backendProxy={BACKEND_PROXY}
+        initialTab={initialTab}
+        ringkasan={ringkasanNode}
+        mingguan={mingguanNode}
+        keterlacakan={keterlacakanNode}
+      />
     </div>
   );
 }

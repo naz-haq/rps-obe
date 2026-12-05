@@ -43,6 +43,7 @@ class RpsQrSignService
             'komponenPenilaian.subCpmk',
             'komponenPenilaian.rubrik.kriteria',
         ]);
+        app(\App\Services\Rps\RpsCapaianSnapshot::class)->hydrate($rps);
 
         $canonical = [
             'ulid'               => $rps->ulid,

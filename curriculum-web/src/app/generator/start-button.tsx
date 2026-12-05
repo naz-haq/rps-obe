@@ -20,7 +20,29 @@ export function StartSessionButton({ mataKuliah, excludeMkIds = [] }: { mataKuli
   );
 }
 
-function StartForm({ close, mataKuliah }: { close: () => void; mataKuliah: MataKuliah[] }) {
+/** Pintasan mulai sesi langsung dari baris Mata Kuliah pada halaman Kurikulum. */
+export function QuickStartRpsButton({ mk }: { mk: MataKuliah }) {
+  return (
+    <Modal
+      trigger="Susun RPS"
+      title={`Susun RPS — ${mk.kode_mk} ${mk.nama}`}
+      triggerVariant="secondary"
+      triggerSize="xs"
+    >
+      {(close) => <StartForm close={close} mataKuliah={[mk]} lockedMk={mk} />}
+    </Modal>
+  );
+}
+
+function StartForm({
+  close,
+  mataKuliah,
+  lockedMk,
+}: {
+  close: () => void;
+  mataKuliah: MataKuliah[];
+  lockedMk?: MataKuliah;
+}) {
   const router = useRouter();
   const [state, action] = useActionState<State, FormData>(async (_prev, fd) => startSession(fd), null);
   useEffect(() => {
@@ -50,12 +72,22 @@ function StartForm({ close, mataKuliah }: { close: () => void; mataKuliah: MataK
 
   return (
     <form action={action} className="space-y-4">
-      <SelectField
-        label="Mata Kuliah"
-        name="mk_id"
-        required
-        options={mataKuliah.map((m) => ({ value: String(m.id), label: `${m.kode_mk} — ${m.nama}` }))}
-      />
+      {lockedMk ? (
+        <div className="rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-sm">
+          <input type="hidden" name="mk_id" value={lockedMk.id} />
+          <p className="text-xs font-medium text-muted">Mata Kuliah</p>
+          <p className="mt-0.5 font-semibold text-ink">
+            {lockedMk.kode_mk} — {lockedMk.nama}
+          </p>
+        </div>
+      ) : (
+        <SelectField
+          label="Mata Kuliah"
+          name="mk_id"
+          required
+          options={mataKuliah.map((m) => ({ value: String(m.id), label: `${m.kode_mk} — ${m.nama}` }))}
+        />
+      )}
       <SelectField
         label="Sumber"
         name="sumber"

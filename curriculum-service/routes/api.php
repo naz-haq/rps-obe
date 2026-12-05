@@ -109,12 +109,14 @@ Route::middleware(['auth:sanctum', 'tenant', 'throttle:authenticated-api'])->gro
 });
 
 Route::middleware(['auth:sanctum', 'tenant', 'throttle:authenticated-api'])->group(function () {
-    // Pengaturan AI (profil produksi/simulasi) — dapat diubah dari UI tanpa deploy
+    // Pengaturan AI (profil produksi/simulasi) — lihat terbuka utk indikator status; ubah wajib izin konfigurasi-ai.manage
     Route::get('ai/pengaturan', [AiPengaturanController::class, 'show']);
-    Route::get('ai/pengaturan/model-live', [AiPengaturanController::class, 'modelsLive']);
-    Route::put('ai/pengaturan', [AiPengaturanController::class, 'update']);
-    Route::put('ai/pengaturan/model', [AiPengaturanController::class, 'updateModel']);
-    Route::put('ai/pengaturan/embedding', [AiPengaturanController::class, 'updateEmbedding']);
+    Route::get('ai/pengaturan/model-live', [AiPengaturanController::class, 'modelsLive'])->middleware('permission:konfigurasi-ai.view');
+    Route::middleware('permission:konfigurasi-ai.manage')->group(function () {
+        Route::put('ai/pengaturan', [AiPengaturanController::class, 'update']);
+        Route::put('ai/pengaturan/model', [AiPengaturanController::class, 'updateModel']);
+        Route::put('ai/pengaturan/embedding', [AiPengaturanController::class, 'updateEmbedding']);
+    });
 
     // AI Asistif inline (perbaiki/parafrase/ringkas satu field)
     Route::post('ai/asistif', [AiAsistifController::class, 'asistif'])->middleware('throttle:ai');
@@ -126,11 +128,13 @@ Route::middleware(['auth:sanctum', 'tenant', 'throttle:authenticated-api'])->gro
 
     // Template/format dokumen RPS untuk cetak seragam (unggah berkas + tandai aktif)
     Route::get('template-rps', [TemplateRpsController::class, 'index']);
-    Route::post('template-rps', [TemplateRpsController::class, 'store']);
-    Route::post('template-rps/{template}/activate', [TemplateRpsController::class, 'activate']);
     Route::get('template-rps/{template}/download', [TemplateRpsController::class, 'download']);
-    Route::put('template-rps/{template}', [TemplateRpsController::class, 'update']);
-    Route::delete('template-rps/{template}', [TemplateRpsController::class, 'destroy']);
+    Route::middleware('permission:template-rps.manage')->group(function () {
+        Route::post('template-rps', [TemplateRpsController::class, 'store']);
+        Route::post('template-rps/{template}/activate', [TemplateRpsController::class, 'activate']);
+        Route::put('template-rps/{template}', [TemplateRpsController::class, 'update']);
+        Route::delete('template-rps/{template}', [TemplateRpsController::class, 'destroy']);
+    });
 
     // Prompt AI terpusat: katalog slot bawaan + CRUD override (per-tenant/jenis_mk)
     Route::get('prompts/catalog', [PromptTemplateController::class, 'catalog']);
@@ -231,9 +235,11 @@ Route::middleware(['auth:sanctum', 'tenant', 'throttle:authenticated-api'])->gro
     Route::get('persetujuan', [RpsApprovalController::class, 'antrian']);
     Route::get('rps-versions/{rpsVersion}/riwayat-persetujuan', [RpsApprovalController::class, 'riwayat']);
     Route::post('rps-versions/{rpsVersion}/ajukan', [RpsApprovalController::class, 'ajukan']);
-    Route::post('rps-versions/{rpsVersion}/setujui', [RpsApprovalController::class, 'setujui']);
-    Route::post('rps-versions/{rpsVersion}/revisi', [RpsApprovalController::class, 'revisi']);
     Route::post('rps-versions/{rpsVersion}/tarik', [RpsApprovalController::class, 'tarik']);
+    Route::middleware('permission:persetujuan.approve')->group(function () {
+        Route::post('rps-versions/{rpsVersion}/setujui', [RpsApprovalController::class, 'setujui']);
+        Route::post('rps-versions/{rpsVersion}/revisi', [RpsApprovalController::class, 'revisi']);
+    });
 
     // Modul 6 — OBAEI (evaluasi ketercapaian CPL + tindak lanjut, closing the loop)
     Route::get('obaei/agregasi', [EvaluasiCplController::class, 'agregasi']);

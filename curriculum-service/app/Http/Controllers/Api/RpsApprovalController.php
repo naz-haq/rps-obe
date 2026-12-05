@@ -66,12 +66,14 @@ class RpsApprovalController extends Controller
         return $this->jalankan(fn() => $this->approval->tarik($rpsVersion, $this->aktor($request)));
     }
 
-    /** Kumpulkan info aktor dari request (auth ditunda → opsional). */
+    /** Identitas aktor selalu diturunkan dari akun terautentikasi agar log audit tidak dapat dipalsukan. */
     private function aktor(Request $request): array
     {
+        $user = $request->user();
+
         return [
-            'id'      => $request->user()?->id ?? $request->integer('actor_id') ?: null,
-            'nama'    => $request->string('actor_nama')->toString() ?: null,
+            'id'      => $user?->id,
+            'nama'    => $user?->name,
             'catatan' => $request->string('catatan')->toString() ?: null,
         ];
     }

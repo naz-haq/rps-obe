@@ -31,6 +31,7 @@ class RpsDocxExporter
             'komponenPenilaian.subCpmk.cpmk',
             'komponenPenilaian.rubrik.kriteria',
         ]);
+        app(RpsCapaianSnapshot::class)->hydrate($rps);
 
         // MK bisa di institusi berbeda dari RPS (hierarki tenant); fallback
         // ke pencarian kode_mk saja agar detail MK tetap terisi di DOCX.

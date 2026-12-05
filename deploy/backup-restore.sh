@@ -15,8 +15,17 @@ backup() {
     destination="$BACKUP_ROOT/$timestamp"
     mkdir -p "$destination"
 
-    compose exec -T db sh -c 'exec mysqldump --single-transaction --quick --lock-tables=false -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' \
-        | gzip > "$destination/database.sql.gz"
+    # Tulis ke berkas mentah terlebih dahulu agar kegagalan mysqldump tidak
+    # tertutup oleh kode keluar gzip pada pipeline POSIX, lalu verifikasi penanda akhir dump.
+    compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --no-tablespaces --single-transaction --quick --lock-tables=false -u"$MYSQL_USER" "$MYSQL_DATABASE"' \
+        > "$destination/database.sql"
+    if ! tail -n 5 "$destination/database.sql" | grep -q "Dump completed"; then
+        rm -rf "$destination"
+        printf 'Backup gagal: berkas mysqldump tidak lengkap.\n' >&2
+        exit 1
+    fi
+    gzip -9 "$destination/database.sql"
+
     compose exec -T api tar -czf - -C /var/www/html/storage/app . \
         > "$destination/storage-app.tar.gz"
 
@@ -41,7 +50,7 @@ restore() {
     (cd "$source_dir" && sha256sum -c SHA256SUMS)
     compose stop api web
     gunzip -c "$source_dir/database.sql.gz" \
-        | compose exec -T db sh -c 'exec mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+        | compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'
     compose run --rm --no-deps --entrypoint sh api -c \
         'find /var/www/html/storage/app -mindepth 1 -delete && tar -xzf - -C /var/www/html/storage/app' \
         < "$source_dir/storage-app.tar.gz"

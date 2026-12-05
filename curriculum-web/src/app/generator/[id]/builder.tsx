@@ -195,7 +195,32 @@ export function Builder({
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{error}</div>
       )}
 
-      <KonteksPanel session={session} committed={committed} />
+      {/* Bilah Identitas Mata Kuliah ala SOP Maker v2.0.0 */}
+      {mk && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs shadow-[var(--sh-card)]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ink-2">
+            <span className="font-mono font-bold text-brand-700">{mk.kode_mk}</span>
+            <span className="text-slate-300">·</span>
+            <span>
+              <b>{(mk.sks_teori ?? 0) + (mk.sks_praktik ?? 0)} SKS</b> ({mk.sks_teori ?? 0}T / {mk.sks_praktik ?? 0}P)
+            </span>
+            {mk.semester != null && (
+              <>
+                <span className="text-slate-300">·</span>
+                <span>Semester {mk.semester}</span>
+              </>
+            )}
+            {mk.jumlah_minggu_efektif != null && (
+              <>
+                <span className="text-slate-300">·</span>
+                <span>{mk.jumlah_minggu_efektif} pekan efektif</span>
+              </>
+            )}
+          </div>
+          {estimasiWaktu && <span className="font-mono text-[11.5px] text-muted">{estimasiWaktu}</span>}
+        </div>
+      )}
+
       {!committed && session.rps_version_id && (
         <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           Draf dibuka kembali. Dokumen RPS masih menampilkan hasil commit terakhir. Commit ulang sebelum mengajukan ke prodi.
@@ -205,7 +230,10 @@ export function Builder({
         <p className="text-sm text-muted">RPS telah disetujui prodi dan tidak dapat dikembalikan ke draf.</p>
       )}
 
-      {mk && <DetailMkPanel sessionId={session.id} mk={mk} committed={committed} />}
+      <div className={`grid grid-cols-1 gap-3 ${mk ? "lg:grid-cols-2" : ""}`}>
+        {mk && <DetailMkPanel sessionId={session.id} mk={mk} committed={committed} />}
+        <KonteksPanel session={session} committed={committed} />
+      </div>
 
       {!committed && session.sumber === "impor_rps_lama" && (
         <ImporRpsPanel sessionId={session.id} />

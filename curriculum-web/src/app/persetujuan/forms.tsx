@@ -68,7 +68,6 @@ function TinjauForm({
           id,
           aksi,
           catatan: String(fd.get("catatan") ?? ""),
-          actor_nama: String(fd.get("actor_nama") ?? "") || undefined,
         });
         setPending(false);
         if (r.ok) {
@@ -83,20 +82,12 @@ function TinjauForm({
       className="space-y-3"
     >
       <TextAreaField
-        label={wajib ? "Catatan Revisi" : "Catatan (opsional)"}
+        label={wajib ? "Catatan Revisi" : "Catatan Persetujuan (opsional)"}
         name="catatan"
         required={wajib}
         rows={4}
         placeholder={wajib ? "Jelaskan bagian yang perlu diperbaiki penyusun." : "Catatan persetujuan (opsional)."}
       />
-      <label className="block">
-        <span className="mb-1 block text-xs font-medium text-ink">Nama Peninjau (opsional)</span>
-        <input
-          name="actor_nama"
-          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-ring placeholder:text-gray-400"
-          placeholder="mis. Kaprodi / STPMP"
-        />
-      </label>
       {error && <p className="text-xs text-red-600">{error}</p>}
       <div className="flex justify-end gap-2 pt-1">
         <button type="button" onClick={close} className={buttonClass("secondary")}>Batal</button>

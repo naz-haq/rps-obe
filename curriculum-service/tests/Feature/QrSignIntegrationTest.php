@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class QrSignIntegrationTest extends TestCase
@@ -105,6 +106,7 @@ class QrSignIntegrationTest extends TestCase
 
         $koor = User::factory()->create(['institusi_id' => $prodi->id, 'nidn' => '0911111111', 'name' => 'Dr. apt. Koordinator, M.Farm.']);
         $kaprodi = User::factory()->create(['institusi_id' => $prodi->id, 'nidn' => '0922222222', 'name' => 'apt. Ketua Prodi, Ph.D.']);
+        $kaprodi->givePermissionTo(Permission::firstOrCreate(['name' => 'persetujuan.approve', 'guard_name' => 'web']));
 
         // Versi 1 diajukan lalu disetujui (tanpa mengunggah spesimen ttd_path sama sekali).
         $v1 = RpsVersion::create(['institusi_id' => $prodi->id, 'kode_mk' => 'FAR301', 'versi' => 1, 'status' => 'draft', 'bahasa' => 'id']);
@@ -161,6 +163,7 @@ class QrSignIntegrationTest extends TestCase
         $prodi = Institusi::create(['kode' => 'PSPA', 'nama' => 'Profesi Apoteker', 'jenis' => 'prodi']);
         $koor = User::factory()->create(['institusi_id' => $prodi->id, 'nidn' => '0933333333', 'name' => 'apt. Penyusun']);
         $kaprodi = User::factory()->create(['institusi_id' => $prodi->id, 'nidn' => '0944444444', 'name' => 'apt. Kaprodi']);
+        $kaprodi->givePermissionTo(Permission::firstOrCreate(['name' => 'persetujuan.approve', 'guard_name' => 'web']));
         Dosen::create(['institusi_id' => $prodi->id, 'nidn' => '0933333333', 'nama' => 'apt. Penyusun']);
         MkPengampu::create(['institusi_id' => $prodi->id, 'kode_mk' => 'APO101', 'dosen_nidn' => '0933333333', 'peran' => 'koordinator']);
 

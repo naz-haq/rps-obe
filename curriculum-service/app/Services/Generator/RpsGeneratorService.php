@@ -1380,14 +1380,15 @@ class RpsGeneratorService
                 throw new GeneratorException('Semua tahap dan butir yang perlu ditinjau harus disetujui sebelum commit.');
             }
             $draf = $session->draf ?? [];
-            $cpmkMap = $this->commitCpmk($session, $mk, $draf['cpmk']['cpmk'] ?? []);
-            $subMap  = $this->commitSubCpmk($session, $cpmkMap, $draf['sub_cpmk']['sub_cpmk'] ?? []);
-
             // Versi baru bila belum pernah commit ATAU draf berubah sejak commit
             // terakhir (hash). Draf identik → timpa versi sama (bukan versi baru).
             // Versi lama tetap utuh sebagai riwayat (v1, v2, dst).
             $hash = hash('sha256', (string) json_encode($draf));
             $buatVersiBaru = $rps === null || (string) $session->committed_draf_hash !== $hash;
+            $excludeRpsId = $buatVersiBaru ? null : $rps?->id;
+
+            $cpmkMap = $this->commitCpmk($session, $mk, $draf['cpmk']['cpmk'] ?? [], $excludeRpsId);
+            $subMap  = $this->commitSubCpmk($session, $mk, $cpmkMap, $draf['sub_cpmk']['sub_cpmk'] ?? [], $excludeRpsId);
 
             if ($buatVersiBaru) {
                 $rps = RpsVersion::create([
@@ -1410,6 +1411,10 @@ class RpsGeneratorService
             $this->commitMinggu($rps, $subMap, $draf['mingguan']['minggu'] ?? [], $mk);
             $this->commitKomponen($rps, $subMap, $draf['penilaian']['komponen'] ?? []);
 
+            $rps->forceFill([
+                'capaian_snapshot' => app(\App\Services\Rps\RpsCapaianSnapshot::class)->capture($rps),
+            ])->save();
+
             $session->update([
                 'rps_version_id'      => $rps->id,
                 'status'              => 'committed',
@@ -1426,9 +1431,10 @@ class RpsGeneratorService
     // ----------------------------------------------------------------------
 
     /** @return array<string,Cpmk> kode CPMK => model */
-    private function commitCpmk(GenerateSession $session, MataKuliah $mk, array $items): array
+    private function commitCpmk(GenerateSession $session, MataKuliah $mk, array $items, ?int $excludeRpsId = null): array
     {
         $map = [];
+        $snapshotted = false;
         foreach ($items as $item) {
             $kodeList = $this->normalizeTaksonomiKode($item['taksonomi_kode'] ?? null);
             $cpmk = Cpmk::firstOrNew(
@@ -1452,13 +1458,15 @@ class RpsGeneratorService
                     $cplSync[$cpl->id] = ['institusi_id' => $session->institusi_id];
                 }
             }
-            if ($cpmk->exists && $this->hasApprovedCourse($session)) {
-                $old = $cpmk->cpl()->pluck('cpl.id')->sort()->values()->all();
-                $new = collect(array_keys($cplSync))->sort()->values()->all();
-                if ($cpmk->isDirty() || $old !== $new) {
-                    throw new GeneratorException('CPMK ini digunakan RPS yang telah disetujui. Perubahan capaian bersama ditolak agar dokumen lama tetap utuh.');
+            $old = $cpmk->exists ? $cpmk->cpl()->pluck('cpl.id')->sort()->values()->all() : [];
+            $new = collect(array_keys($cplSync))->sort()->values()->all();
+
+            if (! $cpmk->exists || $cpmk->isDirty() || $old !== $new) {
+                if ($cpmk->exists && ! $snapshotted) {
+                    app(\App\Services\Rps\RpsCapaianSnapshot::class)
+                        ->ensureOlderSnapshots($session->institusi_id, $mk->kode_mk, $excludeRpsId);
+                    $snapshotted = true;
                 }
-            } else {
                 $cpmk->save();
                 $cpmk->cpl()->sync($cplSync);
             }
@@ -1475,9 +1483,10 @@ class RpsGeneratorService
      * @param  array<string,Cpmk>  $cpmkMap
      * @return array<string,SubCpmk>
      */
-    private function commitSubCpmk(GenerateSession $session, array $cpmkMap, array $items): array
+    private function commitSubCpmk(GenerateSession $session, MataKuliah $mk, array $cpmkMap, array $items, ?int $excludeRpsId = null): array
     {
         $map = [];
+        $snapshotted = false;
         foreach ($items as $item) {
             $cpmk = $cpmkMap[$item['cpmk_kode'] ?? ''] ?? null;
             if (! $cpmk) {
@@ -1492,6 +1501,7 @@ class RpsGeneratorService
                     'kode'         => $item['kode'] ?? '',
                 ]
             );
+            $existed = $sub->exists;
             $sub->fill([
                 'deskripsi'      => $item['deskripsi'] ?? '',
                 'bobot_persen'   => $item['bobot_persen'] ?? null,
@@ -1499,26 +1509,26 @@ class RpsGeneratorService
                 'taksonomi_kode' => $subKodeList ?: null,
             ]);
 
-            if ($sub->exists && $this->hasApprovedCourse($session)) {
-                $old = $sub->indikator()->orderBy('id')->pluck('deskripsi')->all();
-                $new = array_values(array_filter($item['indikator'] ?? [], fn($v) => trim((string) $v) !== ''));
-                if ($sub->isDirty() || $old !== $new) {
-                    throw new GeneratorException('Sub-CPMK ini digunakan RPS yang telah disetujui. Perubahan capaian bersama ditolak agar dokumen lama tetap utuh.');
-                }
-                $map[$item['kode']] = $sub;
-                continue;
-            }
-            $sub->save();
+            $old = $existed ? $sub->indikator()->orderBy('id')->pluck('deskripsi')->all() : [];
+            $new = array_values(array_filter($item['indikator'] ?? [], fn($v) => trim((string) $v) !== ''));
 
-            // Segarkan indikator: hapus lama lalu tulis ulang agar tidak menumpuk.
-            $sub->indikator()->delete();
-            foreach ($item['indikator'] ?? [] as $teks) {
-                if (trim((string) $teks) !== '') {
-                    Indikator::create([
-                        'institusi_id' => $session->institusi_id,
-                        'sub_cpmk_id'  => $sub->id,
-                        'deskripsi'    => $teks,
-                    ]);
+            if (! $existed || $sub->isDirty() || $old !== $new) {
+                if ($existed && ! $snapshotted) {
+                    app(\App\Services\Rps\RpsCapaianSnapshot::class)
+                        ->ensureOlderSnapshots($session->institusi_id, $mk->kode_mk, $excludeRpsId);
+                    $snapshotted = true;
+                }
+                $sub->save();
+
+                if (! $existed || $old !== $new) {
+                    $sub->indikator()->delete();
+                    foreach ($new as $teks) {
+                        Indikator::create([
+                            'institusi_id' => $session->institusi_id,
+                            'sub_cpmk_id'  => $sub->id,
+                            'deskripsi'    => $teks,
+                        ]);
+                    }
                 }
             }
 

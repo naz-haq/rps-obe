@@ -26,7 +26,7 @@ class RpsPrintContext
 {
     public function build(RpsVersion $rps): array
     {
-        $rps->loadMissing(['minggu.subCpmk', 'minggu.subCpmkSemua', 'komponenPenilaian']);
+        $hydrated = app(RpsCapaianSnapshot::class)->hydrate($rps);
         $institusiId = $rps->institusi_id;
         $kodeMk = $rps->kode_mk;
 
@@ -137,25 +137,10 @@ class RpsPrintContext
         }
         $totalMingguAktif = array_sum($mingguPerSub);
 
-        // CPMK & Sub-CPMK — ISOLASI VERSI: hanya yang BENAR-BENAR dipakai versi
-        // ini (dirujuk rps_minggu / komponen_penilaian). Sisa generate lama yang
-        // sudah dihapus/tak tersemat TIDAK ikut, dan isi versi lain tidak bocor
-        // ke versi ini karena cpmk/sub_cpmk berbagi tabel per kode_mk.
-        $subIdsDipakai = collect(array_keys($mingguPerSub))
-            ->merge($rps->komponenPenilaian->pluck('sub_cpmk_id'))
-            ->filter()
-            ->unique()
-            ->values();
-
-        // Urutan NATURAL (numerik): Sub-CPMK-2 sebelum Sub-CPMK-10, bukan sortir
-        // teks. MySQL orderBy tak natural, jadi sortir di PHP.
-        $subCpmkRaw = SubCpmk::whereIn('id', $subIdsDipakai)
-            ->with('cpmk')
-            ->get()
-            ->sortBy('kode', SORT_NATURAL | SORT_FLAG_CASE)
-            ->values();
-
-        $cpmkIds = $subCpmkRaw->pluck('cpmk_id')->filter()->unique()->values();
+        // CPMK & Sub-CPMK — diambil dari snapshot versi ini bila ada, atau dari
+        // tabel master untuk versi yang belum dibekukan.
+        $subCpmkRaw = $hydrated['subs'];
+        $cpmksHydrated = $hydrated['cpmks'];
 
         // Kontribusi per CPMK (akumulasi minggu Sub-CPMK di bawahnya / total minggu aktif).
         $cpmkKontribusiMap = $subCpmkRaw
@@ -165,9 +150,7 @@ class RpsPrintContext
                 return $totalMingguAktif > 0 ? round($n / $totalMingguAktif * 100, 2) : 0.0;
             });
 
-        $cpmkList = Cpmk::whereIn('id', $cpmkIds)
-            ->get()
-            ->sortBy('kode', SORT_NATURAL | SORT_FLAG_CASE)
+        $cpmkList = $cpmksHydrated
             ->map(fn($c) => [
                 'kode'              => $c->kode,
                 'deskripsi'         => $c->deskripsi,
@@ -185,9 +168,8 @@ class RpsPrintContext
             ])->values()->all();
 
         // Matriks CPL × Sub-CPMK (Sub-CPMK inherit bobot CPMK-nya).
-        $ccRows = CpmkCpl::whereIn('cpmk_id', $cpmkIds)->get();
-        $cplIds = $ccRows->pluck('cpl_id')->unique()->values();
-        $cplList = Cpl::whereIn('id', $cplIds)->orderBy('kode')->get(['id', 'kode', 'deskripsi']);
+        $ccRows = $hydrated['cpmkCpl'];
+        $cplList = $hydrated['cpls']->sortBy('kode', SORT_NATURAL | SORT_FLAG_CASE)->values();
         $cpmkToCpl = [];
         foreach ($ccRows as $r) {
             $cpmkToCpl[$r->cpmk_id][$r->cpl_id] = (float) ($r->bobot ?? 0);
